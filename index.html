@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa de Dinero | Embedded banking platform</title>
+<meta name="description" content="Casa de Dinero is a demo site for a fictional embedded banking platform: accounts, payments and onboarding through one API.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c0c0b'/%3E%3Cpath d='M16 3l2.5 4L16 9.5 13.5 7zM8.5 10h15c.3 2.7 1.5 5 4 6.5h-23c2.5-1.5 3.7-3.8 4-6.5zM6.5 18.5h19V28H20v-4a4 4 0 0 0-8 0v4H6.5z' fill='%23f9f5ef'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&family=Roboto+Mono:wght@400;500;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+/* Design tokens */
+:root {
+  --color-white: #fff;
+  --color-stone-100: #f9f5ef;
+  --color-stone-300: #e6e1d9;
+  --color-stone-400: #d4cfc6;
+  --color-stone-500: #c2bcb2;
+  --color-stone-600: #959089;
+  --color-stone-700: #625d58;
+  --color-stone-800: #514e4b;
+  --color-stone-900: #363533;
+  --color-stone-1000: #1a1918;
+  --color-stone-1100: #0c0c0b;
+  --color-olive-500: #a59066;
+  --color-mint-500: #85eda5;
+  --color-teal-500: #00d7ca;
+  --color-amber-500: #f5be0e;
+  --color-pink-500: #f35c95;
+  --color-bg-surface-base: #0c0c0b;
+  --color-fg-primary: var(--color-stone-100);
+  --color-fg-secondary: var(--color-stone-600);
+  --color-fg-body: var(--color-stone-400);
+  --color-fg-heading: var(--color-white);
+  --fonts-sans: Sohne, "Hanken Grotesk", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --fonts-serif: Cambon, Newsreader, "Apple Garamond", Baskerville, "Times New Roman", serif;
+  --fonts-mono: "Sohne Mono", "Roboto Mono", ui-monospace, monospace;
+  --radii-1: 4px;
+  --radii-3: 8px;
+  --radii-4: 12px;
+  --radii-pill: 9999px;
+  --header-height: 64px;
+  --layout-line-color: var(--color-stone-900);
+  --layout-line-size: 1px;
+  --layout-container-size: 1400px;
+  --step-marker-color: var(--color-stone-800);
+  --step-marker-size: 8px;
+  --customers-item-height: 64px;
+  /* Page gutters: container edge, then content edge */
+  --edge: 8px;
+  --gutter: 28px;
+}
+@media (min-width: 768px) { :root { --gutter: 40px; } }
+@media (min-width: 1024px) { :root { --edge: 20px; --gutter: 60px; } }
+
+/* Base */
+html { scroll-behavior: smooth; scroll-padding-top: var(--header-height); }
+body {
+  margin: 0;
+  background: var(--color-bg-surface-base);
+  color: var(--color-fg-body);
+  font-family: var(--fonts-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--color-stone-300); color: var(--color-stone-1100); }
+:focus-visible { outline: 2px solid var(--color-stone-300); outline-offset: 3px; }
+
+/* Layout */
+.wrap { max-width: calc(var(--layout-container-size) + 2 * 20px); margin-inline: auto; padding-inline: var(--gutter); }
+.frame { max-width: calc(var(--layout-container-size) + 2 * var(--edge)); margin-inline: auto; padding-inline: var(--edge); }
+.line-t { border-top: var(--layout-line-size) solid var(--layout-line-color); }
+
+/* Type */
+.serif { font-family: var(--fonts-serif); font-weight: 360; color: var(--color-fg-heading); }
+.h-hero, .h-section, .acc button { position: relative; top: .17em; } /* Newsreader sits higher in its line box than Cambon */
+.h-story { position: relative; top: .1em; }
+.story-panel .h-section { top: .05em; }
+.h-hero { font-size: 32px; line-height: 1; letter-spacing: -.026em; }
+.h-section { font-size: 28px; line-height: 1.1; letter-spacing: -.035em; }
+.h-story { font-size: 32px; line-height: 1; letter-spacing: -.04em; }
+.mono { font-family: var(--fonts-mono); text-transform: uppercase; letter-spacing: .06em; }
+@media (min-width: 768px) { .h-hero { font-size: 40px; } .h-story { font-size: 34px; } .h-section { font-size: 32px; } }
+@media (min-width: 1024px) { .h-hero { font-size: 72px; } .h-story { font-size: 48px; } .h-section { font-size: 40px; } }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px;
+  border-radius: var(--radii-pill); white-space: nowrap;
+  font: 400 12px/16px var(--fonts-mono); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--color-fg-primary); background: var(--color-stone-1100);
+  box-shadow: inset 0 0 0 1px var(--color-stone-900);
+  transition: background-color .2s, box-shadow .2s, color .2s;
+}
+.btn:hover { box-shadow: inset 0 0 0 1px var(--color-stone-600); }
+.btn-solid { background: var(--color-stone-300); color: var(--color-stone-1100); box-shadow: none; }
+.btn-solid:hover { background: var(--color-white); box-shadow: none; }
+.btn svg { stroke-width: 1.2; width: 16px; height: 16px; margin-inline: -2px; transition: transform .2s; }
+.btn:hover svg { transform: translateX(3px); }
+@media (min-width: 1024px) { .btn-lg { height: 40px; padding: 0 20px; } }
+
+.icon { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Header */
+.nav {
+  position: fixed; z-index: 50; top: 16px; left: 50%; transform: translateX(-50%);
+  display: none; align-items: center; height: 32px; border-radius: var(--radii-pill);
+}
+.nav::before {
+  content: ""; position: absolute; inset: -8px -16px; z-index: -1; opacity: 0; border-radius: inherit;
+  background: color-mix(in srgb, var(--color-stone-1100) 55%, transparent);
+  backdrop-filter: blur(12px); transition: opacity .3s;
+}
+.nav-item { position: relative; }
+.nav-top { display: block; height: 32px; padding: 10px 16px; border-radius: var(--radii-pill); font: 400 12px/12px var(--fonts-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--color-fg-primary); transition: background-color .2s; }
+.nav-top:hover, .open > .nav-top { background: var(--color-stone-800); color: var(--color-white); }
+.nav-card {
+  position: absolute; top: 46px; left: -2px; padding: 8px 0; border: 1px solid var(--color-stone-700); border-radius: var(--radii-3);
+  background: color-mix(in srgb, var(--color-stone-1000) 78%, transparent); backdrop-filter: blur(16px);
+  visibility: hidden; opacity: 0; transform-origin: 50% 0; transition: opacity .15s, visibility .15s;
+}
+.nav-card::before { content: ""; position: absolute; inset: -15px 0 100%; } /* keeps the card open while the pointer crosses the gap */
+.open > .nav-card { visibility: visible; opacity: 1; transition: none; animation: card-in .23s ease-out; }
+@keyframes card-in { from { opacity: 0; transform: perspective(900px) rotateX(-8deg) scale(.97); } }
+.nav-group { display: flex; align-items: center; gap: 12px; padding: 8px 16px 6px; font-size: 10px; line-height: 12px; color: var(--color-stone-500); }
+.nav-group::after { content: ""; flex: 1; height: 1px; background: var(--color-stone-800); }
+.nav-link { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--color-fg-primary); }
+.nav-link b { display: block; font-size: 16px; line-height: 20px; font-weight: 400; }
+.nav-link small { display: block; font-size: 12px; line-height: 16px; color: var(--color-stone-400); }
+.nav-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--color-stone-800); border-radius: 4px; transition: background-color .2s, border-color .2s; }
+.nav-plain { display: block; padding: 10px 16px; font-size: 16px; line-height: 20px; color: var(--color-fg-primary); }
+.nav-link:hover, .nav-plain:hover { background: rgb(255 255 255 / .06); }
+.nav-link:hover .nav-icon { background: var(--color-stone-800); border-color: var(--color-stone-600); }
+.menu-top { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 16px 0; font-size: 28px; line-height: 32px; letter-spacing: -.03em; }
+.menu-top .icon { transition: transform .3s; }
+.menu-top[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.menu-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .35s, visibility .35s; }
+.menu-body > div { overflow: hidden; }
+.menu-top[aria-expanded="true"] + .menu-body { grid-template-rows: 1fr; visibility: visible; padding-bottom: 12px; }
+.menu-body :is(.nav-link, .nav-plain, .nav-group) { padding-inline: 0; }
+.nav .btn { margin-left: 0; opacity: 0; visibility: hidden; position: absolute; left: 100%; transition: opacity .3s, visibility .3s; }
+.nav-links { display: flex; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.scrolled .nav::before { opacity: 1; right: -147px; }
+.scrolled .nav { margin-left: -65px; }
+.scrolled .nav .btn { opacity: 1; visibility: visible; }
+@media (min-width: 1024px) { .nav { display: flex; } }
+@media (min-width: 1024px) and (max-width: 1151px) { .nav-top { padding-inline: 8px; } .nav-card { left: -10px; } header > div { gap: 14px !important; } }
+
+/* Customers */
+.frame:has(.customers) { max-width: none; padding-inline: 0; overflow-x: clip; } /* quote cards may reach past the edge while hidden */
+.frame > .customers { max-width: var(--layout-container-size); margin-inline: auto; width: calc(100% - 2 * var(--edge)); }
+.customers { display: grid; grid-template-columns: repeat(2, 1fr); }
+.customers > * { position: relative; height: var(--customers-item-height); display: grid; place-items: center; border-top: 1px dashed var(--layout-line-color); border-left: 1px dashed var(--layout-line-color); }
+.customers > .trusted { grid-column: span 2; order: -1; border-top: 0; }
+.customers > :nth-child(odd), .customers > .trusted { border-left: 0; }
+.customer-logo { display: flex; align-items: center; gap: 7px; color: var(--color-stone-500); white-space: nowrap; }
+.company { display: grid; place-items: center; width: 100%; height: 100%; }
+.company > * { grid-area: 1 / 1; }
+.customer-logo { transition: opacity .3s, filter .35s; }
+.company.swap { opacity: 0; filter: blur(4px); }
+.company { transition: opacity .5s, filter .5s; }
+.customer.open { z-index: 30; }
+.customer.open .customer-logo { opacity: .35; filter: blur(5px); }
+.customers .tag { padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-stone-1100) 70%, transparent); box-shadow: inset 0 0 0 1px var(--color-stone-800); color: var(--color-fg-primary); font-size: 11px; line-height: 14px; opacity: 0; translate: 0 6px; transition: translate .35s cubic-bezier(.34, 1.56, .64, 1), opacity .3s; }
+.customers .tag:hover { background: var(--color-stone-1000); }
+.customer.open .tag { opacity: 1; translate: 0 0; z-index: 1; }
+.quote {
+  position: absolute; bottom: calc(100% + 12px); left: 50%; margin: 0 0 0 -140px; width: 280px; padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 12px;
+  border: 1px solid var(--color-stone-900); border-radius: var(--radii-4); background: color-mix(in srgb, var(--color-stone-1000) 82%, transparent); backdrop-filter: blur(6px); color: var(--color-fg-primary);
+  visibility: hidden; opacity: 0; translate: var(--shift, 0px) 8px; pointer-events: none; transition: opacity .3s, translate .3s cubic-bezier(.34, 1.56, .64, 1), visibility .3s;
+}
+.quote.below { bottom: auto; top: calc(100% + 12px); }
+.customer.open .quote { visibility: visible; opacity: 1; translate: var(--shift, 0px) 0; }
+.quote blockquote { margin: 0; font-size: 20px; line-height: 28px; font-weight: 300; text-wrap: balance; }
+.quote figcaption { display: grid; grid-template-columns: 1fr auto; margin-top: 12px; font-size: 14px; line-height: 20px; }
+.quote figcaption > span:not(:first-child):not(.initials) { color: var(--color-fg-secondary); }
+.quote figcaption > :last-child { grid-area: 1 / 2 / 4; align-self: center; width: 48px; height: 48px; border-radius: 4px; object-fit: cover; background: var(--color-stone-900); }
+.initials { display: grid; place-items: center; font: 400 14px var(--fonts-mono); color: var(--color-stone-300); }
+@media (min-width: 768px) {
+  .customers { grid-template-columns: repeat(6, 1fr); }
+  .customers > * { border-left: 1px dashed var(--layout-line-color); }
+  .customers > :nth-child(odd) { border-left: 1px dashed var(--layout-line-color); }
+  .customers > .trusted { order: 0; }
+  .customers > :nth-child(-n+5) { border-top: 0; }
+  .customers > :nth-child(1), .customers > :nth-child(6) { border-left: 0; }
+}
+
+/* Scroll story */
+.story { height: 420vh; height: 420svh; }
+.story-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.story-rail { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--color-stone-900); display: none; }
+.story-fill { position: absolute; left: 0; width: 1px; height: 0; background: linear-gradient(var(--accent, transparent) 60%, transparent); }
+.step-label { position: absolute; top: 0; left: 0; display: flex; gap: 12px; padding-left: 20px; font: 400 14px/14px var(--fonts-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--color-stone-600); opacity: 0; transition: transform .6s cubic-bezier(.3,.7,.2,1), color .4s, opacity .3s; }
+.step-label span { color: var(--color-stone-800); transition: color .4s; }
+.step-label::before {
+  content: ""; position: absolute; left: -4px; top: 3px; width: var(--step-marker-size); height: var(--step-marker-size);
+  border-radius: 50%; background: var(--step-marker-color); box-shadow: 0 0 0 4px var(--color-stone-1000); transition: background-color .4s, box-shadow .4s;
+}
+.step-label.on { opacity: 1; color: var(--color-fg-primary); font-weight: 500; }
+.step-label.on span { color: var(--color-stone-600); }
+.step-label.on::before { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, var(--color-stone-1100)), 0 0 0 9px color-mix(in srgb, var(--accent) 12%, var(--color-stone-1100)); }
+.story-panel { position: absolute; left: 20px; right: 16px; top: 0; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.story-panel a { visibility: hidden; }
+.story-panel.on { opacity: 1; pointer-events: auto; transition-delay: .15s; }
+.story-panel.on a { visibility: visible; }
+.story-stage { position: absolute; inset: 0; }
+.dots { background-image: radial-gradient(circle, var(--color-stone-900) .8px, transparent 1.1px); background-size: 16px 16px; }
+.layer { position: absolute; left: 50%; top: 0; width: 0; height: 0; will-change: transform; color: var(--color-stone-900); transition: color .45s; }
+.layer svg { position: absolute; overflow: visible; }
+.layer .soft { color: var(--color-stone-900); }
+.layer .mark { color: var(--color-stone-900); transition: color .45s; }
+.layer.on { color: var(--color-stone-600); }
+.layer.on .mark { color: var(--color-stone-600); }
+.layer .cells { color: var(--color-stone-900); transition: color .45s; }
+.layer.on .cells { color: #454340; }
+.layer .callout { opacity: 0; transition: opacity .3s; }
+.layer .callout path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .7s; }
+.layer.on .callout { opacity: 1; transition-delay: .2s; }
+.layer.on .callout path { stroke-dashoffset: 0; transition-delay: .25s; }
+@media (min-width: 768px) {
+  .story-rail { display: block; }
+  .step-label { opacity: 1; font-size: 12px; padding-left: 32px; }
+  .story-panel { left: 32px; }
+  .story-stage { left: 50%; border-left: 1px solid var(--layout-line-color); background: radial-gradient(circle, var(--color-stone-900) .8px, transparent 1.1px) 0 0 / 16px 16px; }
+}
+@media (min-width: 1024px) { .step-label { font-size: 14px; padding-left: 40px; } .story-panel { left: 40px; } }
+
+/* Use-case accordion */
+.acc + .acc { border-top: 1px solid var(--layout-line-color); }
+.acc button { width: 100%; min-height: 60px; text-align: left; font-size: 20px; line-height: 1.4; letter-spacing: -.035em; color: var(--color-stone-600); transition: font-size .35s, min-height .35s, color .25s; }
+.acc button:hover { color: var(--color-stone-300); }
+.acc.on button { min-height: 64px; font-size: 24px; color: var(--color-fg-primary); }
+.acc-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s ease, visibility .4s; }
+.acc.on .acc-body { grid-template-rows: 1fr; visibility: visible; }
+.acc-body > div { overflow: hidden; }
+.acc-bar { height: 1px; margin-bottom: -1px; position: relative; width: 0; background: var(--color-stone-300); }
+@media (min-width: 1024px) {
+  .acc button { min-height: 64px; font-size: 24px; line-height: 32px; }
+  .acc.on button { min-height: 72px; font-size: 32px; line-height: 40px; }
+}
+
+/* Account card: everything inside is sized in em so it scales as one piece */
+#scenes { position: absolute; inset: 0; }
+.scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .7s, visibility .7s; }
+.scene.on { opacity: 1; visibility: visible; }
+.scene > img, .scene > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.credit { position: absolute; right: 10px; bottom: 8px; font-size: 10px; line-height: 12px; color: rgb(255 255 255 / .8); text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.credit a:hover { color: #fff; text-decoration: underline; }
+.stories .credit { position: static; margin-top: 8px; color: var(--color-stone-600); text-shadow: none; font-size: 11px; }
+
+/* UI and API views sit on top of each other; switching wipes one over the other */
+.view { position: absolute; inset: 0; display: grid; place-items: center; transition: clip-path .6s cubic-bezier(.65, 0, .35, 1); }
+.view-ui { clip-path: inset(0 0 0 0); }
+.view-api {
+  clip-path: inset(0 100% 0 0);
+  background:
+    linear-gradient(to right, var(--color-stone-900) 1px, transparent 1px) 0 0 / 12.5% 100%,
+    linear-gradient(to bottom, var(--color-stone-900) 1px, transparent 1px) 0 0 / 100% 12.5%,
+    radial-gradient(90% 70% at 50% 45%, #1f1e1c, var(--color-stone-1100) 75%);
+}
+[data-mode="api"] .view-ui { clip-path: inset(0 0 0 100%); }
+[data-mode="api"] .view-api { clip-path: inset(0 0 0 0); }
+.view-api .card::after { content: ""; position: absolute; inset: auto 0 0; height: 5em; background: linear-gradient(transparent, var(--color-stone-1100) 85%); pointer-events: none; }
+.card { width: min(27.5em, calc(100% - 44px)); height: 27.5em; padding: 1.5em; font-size: 12px; line-height: 1; background-color: var(--color-stone-1100); border: 1px solid var(--color-stone-900); border-radius: var(--radii-4); overflow: hidden; color: var(--color-fg-primary); }
+.card .m { font-family: var(--fonts-mono); }
+.card .dim { color: var(--color-stone-600); }
+.card .pos { color: var(--color-mint-500); }
+.card .cell { display: flex; justify-content: space-between; align-items: center; height: 2.5em; padding: 0 .55em; border: 1px solid rgb(255 255 255 / .08); border-radius: .75em; }
+.card .cell > *, .card .row > * { font-size: .875em; white-space: nowrap; }
+.card .track { height: .75em; border-radius: 99px; background: var(--color-stone-1000); overflow: hidden; }
+.card .track i { display: block; height: 100%; border-radius: 99px; background: var(--color-white); }
+.card pre { margin: 1.25em 0 0; font: 400 .875em/1.5 var(--fonts-mono); overflow: hidden; }
+@media (min-width: 768px) { .card { font-size: 12px; height: 31em; } }
+@media (min-width: 1024px) { .card { font-size: 16px; height: 27.5em; } }
+.switch { box-shadow: 0 0 0 1px var(--color-stone-900); display: inline-flex; align-items: center; gap: 10px; height: 26px; padding: 0 12px; border-radius: 99px; background: var(--color-stone-1100); font-size: 12px; color: var(--color-stone-600); }
+.switch .knob { width: 34px; height: 16px; border-radius: 99px; background: var(--color-stone-1000); position: relative; }
+.switch .knob::after { content: ""; position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .4s cubic-bezier(.65, 0, .35, 1); }
+.switch[aria-checked="true"] .knob::after { transform: translateX(18px); }
+.switch[aria-checked="false"] .ui, .switch[aria-checked="true"] .api { color: var(--color-fg-primary); }
+
+/* Products: a soft light panel grows behind the row on hover */
+.product { position: relative; isolation: isolate; --glow: 12px; --ease: .23s cubic-bezier(.3, .76, .27, 1); }
+.product::after { content: ""; position: absolute; z-index: -1; left: calc(-1 * var(--glow)); right: -8px; top: -6px; height: 48px; background: rgb(255 255 255 / .08); opacity: 0; scale: .94; pointer-events: none; transition: opacity var(--ease), scale var(--ease); }
+.product:is(:hover, :focus-within)::after { opacity: 1; scale: 1; }
+.product-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--color-stone-800); border-radius: 4px; color: var(--color-stone-400); transition: background-color .2s, border-color .2s, color .2s, box-shadow .3s; }
+.product:is(:hover, :focus-within) .product-icon { background: var(--color-stone-800); border-color: var(--color-stone-600); color: var(--color-fg-primary); box-shadow: 0 0 24px rgb(249 245 239 / .16); }
+.product-text { border-color: var(--color-stone-900); transition: border-color var(--ease); }
+.product:is(:hover, :focus-within) .product-text, .product:has(+ :is(:hover, :focus-within)) .product-text { border-color: transparent; }
+.product-link { color: var(--color-fg-primary); }
+.product-link::before { content: ""; position: absolute; inset: -6px -8px auto calc(-1 * var(--glow)); height: 48px; }
+.product-arrow { display: none; }
+@media (min-width: 1024px) {
+  .product { --glow: 16px; }
+  .product::after { top: -16px; height: 84px; }
+  .product-link::before { top: -16px; height: 84px; }
+  .product-icon { width: 52px; height: 52px; }
+  .product-arrow { display: block; pointer-events: none; position: absolute; right: 16px; top: 14px; width: 24px; height: 24px; stroke-width: 1; color: var(--color-fg-primary); opacity: 0; transform: translateX(8px); transition: opacity var(--ease), transform var(--ease); }
+  .product:is(:hover, :focus-within) .product-arrow { opacity: 1; transform: none; }
+}
+
+/* Code panels */
+.code-box { background: var(--color-stone-1100); border-radius: 4px; padding: 0 12px; }
+.code-title { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 40px; font-size: 12px; letter-spacing: .08em; }
+.code-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .35s, visibility .35s; }
+.code-body > div { overflow: hidden; }
+.code-title[aria-expanded="true"] + .code-body { grid-template-rows: 1fr; visibility: visible; }
+.code-title .plus { transition: transform .3s; }
+.code-title[aria-expanded="true"] .plus { transform: rotate(45deg); }
+.code-box pre { margin: 0; border-top: 1px dashed var(--layout-line-color); padding: 12px 0 14px; font: 400 10.5px/1.5 var(--fonts-mono); color: var(--color-fg-primary); overflow-x: auto; scrollbar-width: none; }
+@media (min-width: 1024px) { .code-box pre { font-size: 14px; padding-bottom: 26px; } }
+.c-cmd { color: var(--color-mint-500); } .c-flag { color: #f87171; } .c-var { color: #a78bfa; } .c-key { color: var(--color-stone-600); }
+
+/* Stories */
+.stories { display: grid; grid-auto-flow: column; grid-auto-columns: 90%; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--gutter); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scrollbar-width: none; }
+.stories > li { scroll-snap-align: start; }
+@media (min-width: 1024px) { .stories { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); gap: 40px; overflow: visible; } }
+
+/* Photo credits */
+.credits { font-size: 12px; line-height: 18px; color: var(--color-stone-600); }
+.credits summary { cursor: pointer; width: fit-content; }
+.credits summary:hover, .credits a:hover { color: var(--color-fg-primary); }
+.credits p { margin-top: 12px; }
+.credits ul { margin-top: 8px; columns: 260px; column-gap: 40px; }
+.credits li { break-inside: avoid; margin-bottom: 4px; }
+.credits a { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation: none !important; }
+}
+</style>
+</head>
+<body id="top">
+<a class="sr-only focus:not-sr-only focus:fixed focus:z-[70] focus:top-3 focus:left-3 btn btn-solid" href="#main">Skip to content</a>
+<svg width="0" height="0" class="absolute" aria-hidden="true"><defs><symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2 8h11.5M9 3.5 13.5 8 9 12.5"/></symbol><symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.8 13.5 3.6v4.2c0 3.2-2.3 5.4-5.5 6.4-3.2-1-5.5-3.2-5.5-6.4V3.6zM5.6 8l1.8 1.8 3.2-3.4"/></symbol><symbol id="i-swap" viewBox="0 0 16 16"><path d="M13.5 5H3m2.5-2.5L3 5l2.5 2.5M2.5 11H13m-2.5-2.5L13 11l-2.5 2.5"/></symbol><symbol id="i-trend" viewBox="0 0 16 16"><path d="M1.5 12 6 7.5l2.5 2.5 6-6M10.5 4h4v4"/></symbol><symbol id="i-frame" viewBox="0 0 16 16"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/></symbol><symbol id="i-users" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13c.4-2.6 2-4 4.5-4s4.1 1.4 4.5 4M10.5 3.200a2.5 2.5 0 0 1 0 4.700M12.2 9.5c1.300.6 2.1 1.8 2.3 3.5"/></symbol><symbol id="i-building" viewBox="0 0 16 16"><path d="M1.5 14h13M3 14V6l5-3.5V14M8 6h5v8M5.5 7.5v0M5.5 10.5v0M10.5 8.5v0M10.5 11v0"/></symbol><symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.3 8S3.800 3.5 8 3.5 14.7 8 14.7 8 12.200 12.5 8 12.5 1.3 8 1.3 8z"/><circle cx="8" cy="8" r="2"/></symbol><symbol id="i-wallet" viewBox="0 0 16 16"><path d="M2 4.5h11.5V13H2zM2 4.5 11 2.5v2M10.5 8.700h3"/></symbol><symbol id="i-sync" viewBox="0 0 16 16"><path d="M13.5 7A5.600 5.600 0 0 0 3.5 4.800L2.5 6M2.5 2.800V6h3.200M2.5 9a5.600 5.600 0 0 0 10 2.200l1-1.200M13.5 13.200V10h-3.200"/></symbol><symbol id="i-bolt" viewBox="0 0 16 16"><path d="M9 1.5 3 9h4.5L7 14.5 13 7H8.5z"/></symbol><symbol id="i-spark" viewBox="0 0 16 16"><path d="M7 2.5 8.5 7 13 8.5 8.5 10 7 14.5 5.5 10 1 8.5 5.5 7zM12.5 1.5v3M11 3h3"/></symbol><symbol id="i-check" viewBox="0 0 16 16"><path d="m4.5 8.300 2.300 2.300 4.700-5"/></symbol><symbol id="i-home" viewBox="0 0 16 16"><path d="M2 7.5 8 2.5l6 5M3.5 6.5V13.5h9V6.5M6.5 13.5V9.5h3v4"/></symbol><symbol id="i-cash" viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8.5" rx=".8"/><circle cx="8" cy="8.250" r="1.9"/><path d="M4 8.250v0M12 8.250v0"/></symbol><symbol id="i-hand" viewBox="0 0 16 16"><path d="M1.5 9.5h2.3l2-1.3h3.4c1.3 0 1.3 1.9 0 1.9H7M9.8 9.8l3.3-1.7c1.2-.5 1.9.9.9 1.6L9.7 12.7l-6-.6H1.5z"/><circle cx="10.5" cy="4.2" r="1.9"/></symbol><symbol id="i-chart" viewBox="0 0 16 16"><path d="M2 2v12h12M4.500 10.500 7.200 7l2.300 2 4-5"/></symbol><symbol id="i-globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c3.5 3.6 3.5 8.8 0 12.4M8 1.8c-3.5 3.6-3.5 8.8 0 12.4"/></symbol><symbol id="i-flask" viewBox="0 0 16 16"><path d="M6 2h4M6.7 2v4.3L2.9 12.6c-.4.8.1 1.4.8 1.4h8.6c.7 0 1.2-.6.8-1.4L9.3 6.3V2M4.8 9.8h6.4"/></symbol><symbol id="i-book" viewBox="0 0 16 16"><path d="M8 4c-1.3-1-3.3-1.3-6-1.3v9.8c2.7 0 4.7.3 6 1.3 1.3-1 3.3-1.3 6-1.3V2.7C11.3 2.7 9.3 3 8 4zM8 4v9.8"/></symbol><symbol id="i-tag" viewBox="0 0 16 16"><path d="M2 2.500h5.700l6 6-5.200 5.200-6-6zM5 5.500v0"/></symbol><symbol id="i-pulse" viewBox="0 0 16 16"><path d="M1.500 8.500h3l2-5 3 9 2-4h3"/></symbol><symbol id="i-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol><symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol><symbol id="i-menu" viewBox="0 0 16 16"><path d="M1 3h14M1 8h14M1 13h14"/></symbol><symbol id="i-close" viewBox="0 0 16 16"><path d="m3 3 10 10M13 3 3 13"/></symbol></defs></svg>
+
+<!-- Header -->
+<header class="wrap relative z-40 flex items-center justify-between h-16 text-[var(--color-stone-100)]">
+  <a href="#top" class="flex items-center gap-2" aria-label="Casa de Dinero home"><svg class="w-9 h-9" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 29.5h24M6.5 29.5V18M25.5 29.5V18M4 18c2.4-1.5 3.5-3.9 4-7.2h16c.5 3.3 1.6 5.7 4 7.2zM12 29.5V25a4 4 0 0 1 8 0v4.5M16 10.8V8.3M13.7 8.3h4.6M16 1c1.9 2.2 1.9 4.6 0 7.3-1.9-2.7-1.9-5.1 0-7.3zM17 8.3c.2-2.7 1.5-4 2.9-3.8 1.5.2 1.7 1.9.5 2.4M15 8.3c-.2-2.7-1.5-4-2.9-3.8-1.5.2-1.7 1.9-.5 2.4"/></svg><span class="serif text-[24px] leading-none tracking-[-.03em] whitespace-nowrap" style="font-weight:480">Casa de Dinero</span></a>
+  <div class="hidden lg:flex items-center gap-[25px]"><a class="mono text-[12px] leading-4 hover:underline underline-offset-4" href="#contact">Log in</a><a class="btn btn-solid" href="#contact">Contact sales</a></div>
+</header>
+<nav class="nav" aria-label="Main"><div class="nav-links">
+  <div class="nav-item"><button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-products">Products</button><div class="nav-card" id="nav-products" style="width:325px"><p class="nav-group mono">Business banking</p><ul><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-building"/></svg></span><span><b>Business bank accounts</b><small>Your own operating account</small></span></a></li></ul><p class="nav-group mono">Platform banking</p><ul><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-frame"/></svg></span><span><b>Embedded bank accounts</b><small>Accounts for any product you build</small></span></a></li><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-trend"/></svg></span><span><b>Savings accounts</b><small>Accounts that pay interest</small></span></a></li><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-shield"/></svg></span><span><b>Safeguarding accounts</b><small>Ringfenced for EMIs and PIs</small></span></a></li><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-users"/></svg></span><span><b>Client money accounts</b><small>Built for CASS and CMP rules</small></span></a></li></ul><p class="nav-group mono">Onboarding</p><ul><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-eye"/></svg></span><span><b>Verify</b><small>Automated onboarding and KYC</small></span></a></li></ul><p class="nav-group mono">Payments</p><ul><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-swap"/></svg></span><span><b>Payments</b><small>Payment options by API</small></span></a></li></ul></div></div>
+  <div class="nav-item"><button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-solutions">Solutions</button><div class="nav-card" id="nav-solutions" style="width:299px"><ul><li><a class="nav-link" href="#solutions" data-case="5"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cash"/></svg></span><span><b>Payroll</b><small>Add savings to employee benefits</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="3"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-home"/></svg></span><span><b>Proptech</b><small>Hold client money compliantly</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="2"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-hand"/></svg></span><span><b>Lending</b><small>Simpler collections and reports</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="1"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-chart"/></svg></span><span><b>Wealthtech</b><small>Launch savings and investments</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="4"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-globe"/></svg></span><span><b>FX and remittance</b><small>Move money across borders</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="0"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>E-money and payments</b><small>Payment products, fully covered</small></span></a></li></ul></div></div><a class="nav-top" href="#resources">Pricing</a>
+  <div class="nav-item"><button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-developers">Developers</button><div class="nav-card" id="nav-developers" style="width:281px"><ul><li><a class="nav-link" href="#developers"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-flask"/></svg></span><span><b>Sandbox</b><small>Free testing, no sales call</small></span></a></li><li><a class="nav-link" href="#developers"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-book"/></svg></span><span><b>Documentation</b><small>API reference and guides</small></span></a></li><li><a class="nav-link" href="#developers"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-tag"/></svg></span><span><b>Release notes</b><small>New features and updates</small></span></a></li><li><a class="nav-link" href="#developers"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-pulse"/></svg></span><span><b>Status</b><small>Live system monitoring</small></span></a></li></ul></div></div>
+  <div class="nav-item"><button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-company">Company</button><div class="nav-card" id="nav-company" style="width:192px"><ul><li><a class="nav-plain" href="#contact">About</a></li><li><a class="nav-plain" href="#contact">Culture</a></li><li><a class="nav-plain" href="#contact">How we write</a></li><li><a class="nav-plain" href="#contact">Careers</a></li><li><a class="nav-plain" href="#contact">Newsroom</a></li><li><a class="nav-plain" href="#contact">Contact us</a></li></ul></div></div>
+  <div class="nav-item"><button type="button" class="nav-top" aria-expanded="false" aria-controls="nav-resources">Resources</button><div class="nav-card" id="nav-resources" style="width:192px"><ul><li><a class="nav-plain" href="#stories">Blog</a></li><li><a class="nav-plain" href="#stories">Podcast</a></li><li><a class="nav-plain" href="#stories">Customer stories</a></li><li><a class="nav-plain" href="#stories">Events</a></li><li><a class="nav-plain" href="#stories">FAQs</a></li></ul></div></div></div><a class="btn btn-solid" href="#contact">Contact sales</a></nav>
+<button id="menu-btn" type="button" class="lg:hidden fixed z-[60] top-3 right-5 w-10 h-10 grid place-items-center rounded-full bg-[#0c0c0b]/80 text-[var(--color-stone-100)]" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg class="icon w-4 h-4"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-menu"/></svg></button>
+<nav id="menu" hidden aria-label="Mobile" class="lg:hidden fixed inset-0 z-[55] bg-[#0c0c0b] overflow-y-auto pt-20 pb-10"><ul class="wrap"><li class="line-t"><button type="button" class="serif menu-top" aria-expanded="false" aria-controls="menu-products">Products<svg class="icon w-5 h-5"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button><div class="menu-body" id="menu-products"><div><p class="nav-group mono">Business banking</p><ul><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-building"/></svg></span><span><b>Business bank accounts</b><small>Your own operating account</small></span></a></li></ul><p class="nav-group mono">Platform banking</p><ul><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-frame"/></svg></span><span><b>Embedded bank accounts</b><small>Accounts for any product you build</small></span></a></li><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-trend"/></svg></span><span><b>Savings accounts</b><small>Accounts that pay interest</small></span></a></li><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-shield"/></svg></span><span><b>Safeguarding accounts</b><small>Ringfenced for EMIs and PIs</small></span></a></li><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-users"/></svg></span><span><b>Client money accounts</b><small>Built for CASS and CMP rules</small></span></a></li></ul><p class="nav-group mono">Onboarding</p><ul><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-eye"/></svg></span><span><b>Verify</b><small>Automated onboarding and KYC</small></span></a></li></ul><p class="nav-group mono">Payments</p><ul><li><a class="nav-link" href="#products"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-swap"/></svg></span><span><b>Payments</b><small>Payment options by API</small></span></a></li></ul></div></div></li><li class="line-t"><button type="button" class="serif menu-top" aria-expanded="false" aria-controls="menu-solutions">Solutions<svg class="icon w-5 h-5"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button><div class="menu-body" id="menu-solutions"><div><ul><li><a class="nav-link" href="#solutions" data-case="5"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cash"/></svg></span><span><b>Payroll</b><small>Add savings to employee benefits</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="3"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-home"/></svg></span><span><b>Proptech</b><small>Hold client money compliantly</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="2"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-hand"/></svg></span><span><b>Lending</b><small>Simpler collections and reports</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="1"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-chart"/></svg></span><span><b>Wealthtech</b><small>Launch savings and investments</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="4"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-globe"/></svg></span><span><b>FX and remittance</b><small>Move money across borders</small></span></a></li><li><a class="nav-link" href="#solutions" data-case="0"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bolt"/></svg></span><span><b>E-money and payments</b><small>Payment products, fully covered</small></span></a></li></ul></div></div></li><li class="line-t"><a class="serif menu-top" href="#resources">Pricing</a></li><li class="line-t"><button type="button" class="serif menu-top" aria-expanded="false" aria-controls="menu-developers">Developers<svg class="icon w-5 h-5"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button><div class="menu-body" id="menu-developers"><div><ul><li><a class="nav-link" href="#developers"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-flask"/></svg></span><span><b>Sandbox</b><small>Free testing, no sales call</small></span></a></li><li><a class="nav-link" href="#developers"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-book"/></svg></span><span><b>Documentation</b><small>API reference and guides</small></span></a></li><li><a class="nav-link" href="#developers"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-tag"/></svg></span><span><b>Release notes</b><small>New features and updates</small></span></a></li><li><a class="nav-link" href="#developers"><span class="nav-icon"><svg class="icon w-[18px] h-[18px]" style="stroke-width:1.1" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-pulse"/></svg></span><span><b>Status</b><small>Live system monitoring</small></span></a></li></ul></div></div></li><li class="line-t"><button type="button" class="serif menu-top" aria-expanded="false" aria-controls="menu-company">Company<svg class="icon w-5 h-5"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button><div class="menu-body" id="menu-company"><div><ul><li><a class="nav-plain" href="#contact">About</a></li><li><a class="nav-plain" href="#contact">Culture</a></li><li><a class="nav-plain" href="#contact">How we write</a></li><li><a class="nav-plain" href="#contact">Careers</a></li><li><a class="nav-plain" href="#contact">Newsroom</a></li><li><a class="nav-plain" href="#contact">Contact us</a></li></ul></div></div></li><li class="line-t"><button type="button" class="serif menu-top" aria-expanded="false" aria-controls="menu-resources">Resources<svg class="icon w-5 h-5"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button><div class="menu-body" id="menu-resources"><div><ul><li><a class="nav-plain" href="#stories">Blog</a></li><li><a class="nav-plain" href="#stories">Podcast</a></li><li><a class="nav-plain" href="#stories">Customer stories</a></li><li><a class="nav-plain" href="#stories">Events</a></li><li><a class="nav-plain" href="#stories">FAQs</a></li></ul></div></div></li><li class="line-t pt-6 flex gap-3"><a class="btn btn-solid" href="#contact">Contact sales<svg class="icon "  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="btn " href="#contact">Log in</a></li></ul></nav>
+
+<main id="main">
+<!-- Hero -->
+<section>
+  <div class="wrap relative pt-[196px] md:pt-[324px] lg:pt-32 pb-6">
+    <h1 class="serif h-hero">The bank<br>behind your ideas</h1>
+    <p class="mt-4 max-w-[616px] text-[18px] leading-[25.2px] md:text-[20px] md:leading-7 font-light">Add bank accounts, payments and all kinds of financial products through one simple API. <span class="text-[var(--color-stone-600)]">Build on infrastructure that is safe, compliant and secure.</span></p>
+    <div class="mt-4 flex gap-4"><a class="btn btn-solid btn-lg" href="#developers">Try for free<svg class="icon "  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="btn btn-lg" href="#contact">Contact sales</a></div>
+    <a href="#stories" class="mono hidden lg:flex items-center gap-3 absolute right-[60px] bottom-6 text-[14px] leading-[14px] text-[var(--color-stone-100)] hover:underline underline-offset-4"><span class="w-[7px] h-[7px] rounded-full bg-[var(--color-stone-100)]"></span>Banking for what comes next<svg class="icon w-3 h-3"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </div>
+  <div class="border-y border-[var(--color-stone-900)]"><canvas id="band" class="block w-full h-[178px] md:h-[252px]" aria-hidden="true"></canvas></div>
+</section>
+
+<!-- Customers -->
+<section class="frame" aria-label="Customers">
+  <ul class="customers border-x border-[var(--color-stone-900)]">
+    <li class="customer"><div class="company"><span class="customer-logo"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M2 3c5 0 7 3 8 7 1-4 3-7 8-7-1 5-3 8-6 9l-1 6H9l-1-6C5 11 3 8 2 3z"/></svg><span style="font:500 20px var(--fonts-sans)">yarrow</span></span><a class="tag mono" href="#stories"><span class="sr-only">Yarrow: </span>Customer story</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>We raised our spending limits in weeks. Casa de Dinero gave us accounts that grow with every customer.</blockquote><figcaption><span>Mira Solano</span><span>CEO</span><span>Yarrow</span><img src="https://images.unsplash.com/photo-1675693382541-4a49119885d7?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MzB8fHBlcnNvbiUyMHNpbGhvdWV0dGUlMjBmcm9tJTIwYmVoaW5kfGVufDF8Mnx8fDE3OTg0NDkzOTF8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=96&amp;h=96" width="48" height="48" loading="lazy" alt=""></figcaption></figure></div></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><span style="font:700 17px/1 var(--fonts-sans);letter-spacing:-.03em;border-top:3px solid;padding-top:2px">PROVANT</span></span><a class="tag mono" href="#stories"><span class="sr-only">Provant: </span>Customer story</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>One integration replaced three suppliers. Our payments have never been simpler to run.</blockquote><figcaption><span>Theo Marchetti</span><span>Co-founder and CTO</span><span>Provant</span><img src="https://images.unsplash.com/photo-1768917268405-84415b5fa4c1?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8Mnx8cGVyc29uJTIwc2lsaG91ZXR0ZSUyMGZyb20lMjBiZWhpbmR8ZW58MXwyfHx8MTc5ODQ0OTM5MXww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=96&amp;h=96" width="48" height="48" loading="lazy" alt=""></figcaption></figure></div></li>
+    <li class="trusted"><h2 class="mono text-[14px] leading-4 text-[var(--color-stone-600)]">Trusted by <span class="text-[var(--color-stone-100)]">80+ companies</span></h2></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><span style="font:600 24px var(--fonts-sans);letter-spacing:-.03em">Tellume.</span></span><a class="tag mono" href="#stories"><span class="sr-only">Tellume: </span>Podcast</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>We went from idea to a working account in the sandbox in a single afternoon.</blockquote><figcaption><span>Ines Calloway</span><span>Head of Product</span><span>Tellume</span><span class="initials" aria-hidden="true">IC</span></figcaption></figure></div></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><span style="font:italic 700 19px var(--fonts-sans)">ferryGo</span></span><a class="tag mono" href="#stories"><span class="sr-only">FerryGo: </span>Blog</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Our customers send money home every week. They need a bank that treats that with care.</blockquote><figcaption><span>Kofi Brandt</span><span>CEO</span><span>FerryGo</span><img src="https://images.unsplash.com/photo-1608128209757-31e89f69fd6d?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8Nnx8cGVyc29uJTIwc2lsaG91ZXR0ZSUyMGZyb20lMjBiZWhpbmR8ZW58MXwyfHx8MTc5ODQ0OTM5MXww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=96&amp;h=96" width="48" height="48" loading="lazy" alt=""></figcaption></figure></div></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 8l5-5 3 3-5 5zM9 14l5-5 3 3-5 5z"/></svg><span style="font:600 21px var(--fonts-sans)">habitu.</span></span><a class="tag mono" href="#stories"><span class="sr-only">Habitu: </span>Blog</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Borrowers can now see and manage each repayment, and they build better habits because of it.</blockquote><figcaption><span>Hana Whitlow</span><span>Co-founder</span><span>Habitu</span><span class="initials" aria-hidden="true">HW</span></figcaption></figure></div></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><span style="font:800 23px var(--fonts-sans);letter-spacing:-.06em">ANKA</span></span><a class="tag mono" href="#stories"><span class="sr-only">Anka: </span>Podcast</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Adding savings accounts took one small team one release. Our customers noticed straight away.</blockquote><figcaption><span>Leo Fontaine</span><span>Chief Product Officer</span><span>Anka</span><img src="https://images.unsplash.com/photo-1547354142-526457358bb7?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8Mjh8fHBlcnNvbiUyMHNpbGhvdWV0dGUlMjBmcm9tJTIwYmVoaW5kfGVufDF8Mnx8fDE3OTg0NDkzOTF8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=96&amp;h=96" width="48" height="48" loading="lazy" alt=""></figcaption></figure></div></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><svg width="14" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9 2 3 11h5l-1 7 7-10H9z"/></svg><span style="font:300 17px var(--fonts-sans);letter-spacing:-.01em">SIDELIGHT</span></span><a class="tag mono" href="#stories"><span class="sr-only">Sidelight: </span>Blog</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Casa de Dinero answers the difficult questions first. That is rare in a banking partner.</blockquote><figcaption><span>Priya Lindqvist</span><span>Head of Operations</span><span>Sidelight</span><span class="initials" aria-hidden="true">PL</span></figcaption></figure></div></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><span style="font:600 23px var(--fonts-sans);letter-spacing:-.04em">vertique</span></span><a class="tag mono" href="#stories"><span class="sr-only">Vertique: </span>Customer story</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Safeguarding used to take up our Mondays. Now it simply runs in the background.</blockquote><figcaption><span>Marc Delacroix</span><span>Finance Director</span><span>Vertique</span><span class="initials" aria-hidden="true">MD</span></figcaption></figure></div></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1l7 4-7 4-3-2 3-2-3-1zM3 6l7 4 7 4-7 5-7-4 4-2 3 2 3-2-10-5z"/></svg><span style="font:600 18px var(--fonts-sans);letter-spacing:.06em">SABRELL</span></span><a class="tag mono" href="#stories"><span class="sr-only">Sabrell: </span>Blog</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>The API reads like it was written by people who have had to use one.</blockquote><figcaption><span>Noor Hastings</span><span>Lead Engineer</span><span>Sabrell</span><span class="initials" aria-hidden="true">NH</span></figcaption></figure></div></li>
+    <li class="customer"><div class="company"><span class="customer-logo"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M1 15 10 4l9 11h-5l-4-5-4 5z"/></svg><span style="font:700 16px var(--fonts-sans)">AfriBridge</span></span><a class="tag mono" href="#stories"><span class="sr-only">AfriBridge: </span>Customer story</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Opening a UK account for our customers is personal. This moves us well beyond remittance.</blockquote><figcaption><span>Daniel Okafor</span><span>CEO</span><span>AfriBridge</span><img src="https://images.unsplash.com/photo-1588727212122-050b40395d5f?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjN8fHBlcnNvbiUyMHNpbGhvdWV0dGUlMjBmcm9tJTIwYmVoaW5kfGVufDF8Mnx8fDE3OTg0NDkzOTF8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=96&amp;h=96" width="48" height="48" loading="lazy" alt=""></figcaption></figure></div></li>
+  </ul>
+  <div id="spare-companies" hidden>
+    <div class="company"><span class="customer-logo"><span style="font:600 20px var(--fonts-sans);letter-spacing:-.03em">Countwell</span></span><a class="tag mono" href="#stories"><span class="sr-only">Countwell: </span>Blog</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Reconciliation is instant, so our accountants spend their time giving advice.</blockquote><figcaption><span>Sofia Renard</span><span>COO</span><span>Countwell</span><span class="initials" aria-hidden="true">SR</span></figcaption></figure></div>
+    <div class="company"><span class="customer-logo"><span style="font:300 22px var(--fonts-sans);letter-spacing:.04em">HY-7</span></span><a class="tag mono" href="#stories"><span class="sr-only">HY-7: </span>Podcast</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>We tested everything before speaking to anyone. That told us a lot about the team.</blockquote><figcaption><span>Jun Avery</span><span>Founder</span><span>HY-7</span><span class="initials" aria-hidden="true">JA</span></figcaption></figure></div>
+    <div class="company"><span class="customer-logo"><span style="font:900 21px var(--fonts-sans);letter-spacing:-.02em">LEMORA</span></span><a class="tag mono" href="#stories"><span class="sr-only">Lemora: </span>Customer story</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Tenants, landlords and agents each see the right balance at the right time.</blockquote><figcaption><span>Camille Ortega</span><span>Managing Director</span><span>Lemora</span><span class="initials" aria-hidden="true">CO</span></figcaption></figure></div>
+    <div class="company"><span class="customer-logo"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7" cy="10" r="6"/><circle cx="14" cy="10" r="4" opacity=".6"/></svg><span style="font:500 17px var(--fonts-sans)">WealthNode</span></span><a class="tag mono" href="#stories"><span class="sr-only">WealthNode: </span>Customer story</a><figure class="quote"><svg class="w-7 h-6" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M8 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5zM.6 5.6V0h5.6v6c0 3.6-2.4 5.9-6.2 6V9.5c2.1-.2 3.2-1.3 3.2-3.4v-.5z"/></svg><blockquote>Client money rules are strict. Our accounts follow them without slowing us down.</blockquote><figcaption><span>Elias Verne</span><span>Head of Compliance</span><span>WealthNode</span><span class="initials" aria-hidden="true">EV</span></figcaption></figure></div>
+  </div>
+</section>
+
+<!-- Scroll story -->
+<section id="story" class="story line-t">
+  <div class="story-pin">
+    <div class="frame h-full"><div class="story-col relative h-full">
+      <div class="story-stage">
+          <div class="layer" style="z-index:4"><svg width="1" height="1" style="font-family:var(--fonts-mono)"><path d="M-195 0 0-112.5 195 0 0 112.5z" fill="#0c0c0b" stroke="currentColor"/><path d="M-195 0v14L0 126.5 195 14V0L0 112.5zM0 112.5v14" fill="#0c0c0b" stroke="currentColor"/><g transform="matrix(.866 -.5 .866 .5 -195 0)" fill="none" stroke="currentColor"><rect x="11" y="10" width="40" height="204" /><path class="soft" stroke="currentColor" d="M11 24L25 10"/><path class="soft" stroke="currentColor" d="M11 41L42 10"/><path class="soft" stroke="currentColor" d="M11 58L51 18"/><path class="soft" stroke="currentColor" d="M11 75L51 35"/><path class="soft" stroke="currentColor" d="M11 92L51 52"/><path class="soft" stroke="currentColor" d="M11 109L51 69"/><path class="soft" stroke="currentColor" d="M11 126L51 86"/><path class="soft" stroke="currentColor" d="M11 143L51 103"/><path class="soft" stroke="currentColor" d="M11 160L51 120"/><path class="soft" stroke="currentColor" d="M11 177L51 137"/><path class="soft" stroke="currentColor" d="M11 194L51 154"/><path class="soft" stroke="currentColor" d="M11 211L51 171"/><path class="soft" stroke="currentColor" d="M25 214L51 188"/><path class="soft" stroke="currentColor" d="M42 214L51 205"/><rect x="63" y="10" width="152" height="50" /><rect x="63" y="70" width="42" height="21" /><rect x="118" y="70" width="42" height="21" /><rect x="174" y="70" width="41" height="21" /><rect x="62" y="102" width="153" height="113" /><path d="M107 102v113"/></g><g class="callout"><path d="M-176-200-115-165V-26" pathLength="1" fill="none" stroke="#625d58"/><circle cx="-273" cy="-200" r="4" fill="var(--color-teal-500)"/><text x="-261" y="-195" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="-261" dy="0">YOUR UI</tspan></text></g><g class="callout"><path d="M117-125 56-90V-66" pathLength="1" fill="none" stroke="#625d58"/><circle cx="127" cy="-128" r="4" fill="var(--color-teal-500)"/><text x="139" y="-123" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="139" dy="0">EMBEDDED</tspan><tspan x="139" dy="19">ACCOUNTS</tspan></text></g></svg></div>
+          <div class="layer" style="z-index:3"><svg width="1" height="1" style="font-family:var(--fonts-mono)"><path d="M-195 0 0-112.5 195 0 0 112.5z" fill="#0c0c0b" stroke="currentColor"/><path d="M-195 0v14L0 126.5 195 14V0L0 112.5zM0 112.5v14" fill="#0c0c0b" stroke="currentColor"/><g transform="matrix(.866 -.5 .866 .5 -195 0)"><g class="mark" stroke="currentColor" stroke-width="10" stroke-linecap="round"><path d="M19 37H145"/><path d="M38 57H207"/><path d="M38 77H207"/><path d="M19 98H41"/><path d="M19 118H145"/><path d="M38 138H207"/><path d="M38 158H207"/><path d="M19 179H41"/><path d="M19 199H45"/></g><text x="13" y="21" fill="currentColor" font-size="13">RUN:API</text></g><g class="callout"><path d="M-160-196-98-160V-34" pathLength="1" fill="none" stroke="#625d58"/><circle cx="-256" cy="-197" r="4" fill="var(--color-amber-500)"/><text x="-244" y="-192" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="-244" dy="0">CASA DE</tspan><tspan x="-244" dy="19">DINERO API</tspan></text></g><g class="callout"><path d="M113-127 50-92V-62" pathLength="1" fill="none" stroke="#625d58"/><circle cx="124" cy="-130" r="4" fill="var(--color-amber-500)"/><text x="136" y="-125" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="136" dy="0">TRY IT NOW</tspan><tspan x="136" dy="19">IN OUR</tspan><tspan x="136" dy="19">SANDBOX</tspan></text></g></svg></div>
+          <div class="layer" style="z-index:2"><svg width="1" height="1" style="font-family:var(--fonts-mono)"><path d="M-195 0 0-112.5 195 0 0 112.5z" fill="#0c0c0b" stroke="currentColor"/><path d="M-195 0v14L0 126.5 195 14V0L0 112.5zM0 112.5v14" fill="#0c0c0b" stroke="currentColor"/><g transform="matrix(.866 -.5 .866 .5 -195 0)"><path d="M0.9 0.9h11.4v11.4h-11.4zM14.1 0.9h11.4v11.4h-11.4zM27.4 0.9h11.4v11.4h-11.4zM40.6 0.9h11.4v11.4h-11.4zM53.8 0.9h11.4v11.4h-11.4zM67.1 0.9h11.4v11.4h-11.4zM80.3 0.9h11.4v11.4h-11.4zM93.5 0.9h11.4v11.4h-11.4zM106.8 0.9h11.4v11.4h-11.4zM120.0 0.9h11.4v11.4h-11.4zM133.3 0.9h11.4v11.4h-11.4zM146.5 0.9h11.4v11.4h-11.4zM159.7 0.9h11.4v11.4h-11.4zM173.0 0.9h11.4v11.4h-11.4zM186.2 0.9h11.4v11.4h-11.4zM199.4 0.9h11.4v11.4h-11.4zM212.7 0.9h11.4v11.4h-11.4zM0.9 14.1h11.4v11.4h-11.4zM14.1 14.1h11.4v11.4h-11.4zM27.4 14.1h11.4v11.4h-11.4zM40.6 14.1h11.4v11.4h-11.4zM53.8 14.1h11.4v11.4h-11.4zM67.1 14.1h11.4v11.4h-11.4zM80.3 14.1h11.4v11.4h-11.4zM93.5 14.1h11.4v11.4h-11.4zM106.8 14.1h11.4v11.4h-11.4zM120.0 14.1h11.4v11.4h-11.4zM133.3 14.1h11.4v11.4h-11.4zM146.5 14.1h11.4v11.4h-11.4zM159.7 14.1h11.4v11.4h-11.4zM173.0 14.1h11.4v11.4h-11.4zM186.2 14.1h11.4v11.4h-11.4zM199.4 14.1h11.4v11.4h-11.4zM212.7 14.1h11.4v11.4h-11.4zM0.9 27.4h11.4v11.4h-11.4zM14.1 27.4h11.4v11.4h-11.4zM27.4 27.4h11.4v11.4h-11.4zM40.6 27.4h11.4v11.4h-11.4zM53.8 27.4h11.4v11.4h-11.4zM67.1 27.4h11.4v11.4h-11.4zM80.3 27.4h11.4v11.4h-11.4zM93.5 27.4h11.4v11.4h-11.4zM106.8 27.4h11.4v11.4h-11.4zM120.0 27.4h11.4v11.4h-11.4zM133.3 27.4h11.4v11.4h-11.4zM146.5 27.4h11.4v11.4h-11.4zM159.7 27.4h11.4v11.4h-11.4zM173.0 27.4h11.4v11.4h-11.4zM186.2 27.4h11.4v11.4h-11.4zM199.4 27.4h11.4v11.4h-11.4zM212.7 27.4h11.4v11.4h-11.4zM0.9 40.6h11.4v11.4h-11.4zM14.1 40.6h11.4v11.4h-11.4zM27.4 40.6h11.4v11.4h-11.4zM186.2 40.6h11.4v11.4h-11.4zM199.4 40.6h11.4v11.4h-11.4zM212.7 40.6h11.4v11.4h-11.4zM0.9 53.8h11.4v11.4h-11.4zM14.1 53.8h11.4v11.4h-11.4zM27.4 53.8h11.4v11.4h-11.4zM186.2 53.8h11.4v11.4h-11.4zM199.4 53.8h11.4v11.4h-11.4zM212.7 53.8h11.4v11.4h-11.4zM0.9 67.1h11.4v11.4h-11.4zM14.1 67.1h11.4v11.4h-11.4zM27.4 67.1h11.4v11.4h-11.4zM186.2 67.1h11.4v11.4h-11.4zM199.4 67.1h11.4v11.4h-11.4zM212.7 67.1h11.4v11.4h-11.4zM0.9 80.3h11.4v11.4h-11.4zM14.1 80.3h11.4v11.4h-11.4zM27.4 80.3h11.4v11.4h-11.4zM186.2 80.3h11.4v11.4h-11.4zM199.4 80.3h11.4v11.4h-11.4zM212.7 80.3h11.4v11.4h-11.4zM0.9 93.5h11.4v11.4h-11.4zM14.1 93.5h11.4v11.4h-11.4zM27.4 93.5h11.4v11.4h-11.4zM186.2 93.5h11.4v11.4h-11.4zM199.4 93.5h11.4v11.4h-11.4zM212.7 93.5h11.4v11.4h-11.4zM0.9 106.8h11.4v11.4h-11.4zM14.1 106.8h11.4v11.4h-11.4zM27.4 106.8h11.4v11.4h-11.4zM186.2 106.8h11.4v11.4h-11.4zM199.4 106.8h11.4v11.4h-11.4zM212.7 106.8h11.4v11.4h-11.4zM0.9 120.0h11.4v11.4h-11.4zM14.1 120.0h11.4v11.4h-11.4zM27.4 120.0h11.4v11.4h-11.4zM186.2 120.0h11.4v11.4h-11.4zM199.4 120.0h11.4v11.4h-11.4zM212.7 120.0h11.4v11.4h-11.4zM0.9 133.3h11.4v11.4h-11.4zM14.1 133.3h11.4v11.4h-11.4zM27.4 133.3h11.4v11.4h-11.4zM186.2 133.3h11.4v11.4h-11.4zM199.4 133.3h11.4v11.4h-11.4zM212.7 133.3h11.4v11.4h-11.4zM0.9 146.5h11.4v11.4h-11.4zM14.1 146.5h11.4v11.4h-11.4zM27.4 146.5h11.4v11.4h-11.4zM186.2 146.5h11.4v11.4h-11.4zM199.4 146.5h11.4v11.4h-11.4zM212.7 146.5h11.4v11.4h-11.4zM0.9 159.7h11.4v11.4h-11.4zM14.1 159.7h11.4v11.4h-11.4zM27.4 159.7h11.4v11.4h-11.4zM173.0 159.7h11.4v11.4h-11.4zM186.2 159.7h11.4v11.4h-11.4zM199.4 159.7h11.4v11.4h-11.4zM212.7 159.7h11.4v11.4h-11.4zM0.9 173.0h11.4v11.4h-11.4zM14.1 173.0h11.4v11.4h-11.4zM27.4 173.0h11.4v11.4h-11.4zM159.7 173.0h11.4v11.4h-11.4zM173.0 173.0h11.4v11.4h-11.4zM186.2 173.0h11.4v11.4h-11.4zM199.4 173.0h11.4v11.4h-11.4zM212.7 173.0h11.4v11.4h-11.4zM0.9 186.2h11.4v11.4h-11.4zM14.1 186.2h11.4v11.4h-11.4zM27.4 186.2h11.4v11.4h-11.4zM40.6 186.2h11.4v11.4h-11.4zM53.8 186.2h11.4v11.4h-11.4zM67.1 186.2h11.4v11.4h-11.4zM80.3 186.2h11.4v11.4h-11.4zM93.5 186.2h11.4v11.4h-11.4zM106.8 186.2h11.4v11.4h-11.4zM120.0 186.2h11.4v11.4h-11.4zM133.3 186.2h11.4v11.4h-11.4zM146.5 186.2h11.4v11.4h-11.4zM159.7 186.2h11.4v11.4h-11.4zM173.0 186.2h11.4v11.4h-11.4zM186.2 186.2h11.4v11.4h-11.4zM199.4 186.2h11.4v11.4h-11.4zM212.7 186.2h11.4v11.4h-11.4zM0.9 199.4h11.4v11.4h-11.4zM14.1 199.4h11.4v11.4h-11.4zM27.4 199.4h11.4v11.4h-11.4zM40.6 199.4h11.4v11.4h-11.4zM53.8 199.4h11.4v11.4h-11.4zM67.1 199.4h11.4v11.4h-11.4zM80.3 199.4h11.4v11.4h-11.4zM93.5 199.4h11.4v11.4h-11.4zM106.8 199.4h11.4v11.4h-11.4zM120.0 199.4h11.4v11.4h-11.4zM133.3 199.4h11.4v11.4h-11.4zM146.5 199.4h11.4v11.4h-11.4zM159.7 199.4h11.4v11.4h-11.4zM173.0 199.4h11.4v11.4h-11.4zM186.2 199.4h11.4v11.4h-11.4zM199.4 199.4h11.4v11.4h-11.4zM212.7 199.4h11.4v11.4h-11.4zM0.9 212.7h11.4v11.4h-11.4zM14.1 212.7h11.4v11.4h-11.4zM27.4 212.7h11.4v11.4h-11.4zM40.6 212.7h11.4v11.4h-11.4zM53.8 212.7h11.4v11.4h-11.4zM67.1 212.7h11.4v11.4h-11.4zM80.3 212.7h11.4v11.4h-11.4zM93.5 212.7h11.4v11.4h-11.4zM106.8 212.7h11.4v11.4h-11.4zM120.0 212.7h11.4v11.4h-11.4zM133.3 212.7h11.4v11.4h-11.4zM146.5 212.7h11.4v11.4h-11.4zM159.7 212.7h11.4v11.4h-11.4zM173.0 212.7h11.4v11.4h-11.4zM186.2 212.7h11.4v11.4h-11.4zM199.4 212.7h11.4v11.4h-11.4zM212.7 212.7h11.4v11.4h-11.4z" class="cells" fill="currentColor"/><path d="M41 41H184V145L145 184H41z" fill="#0c0c0b" stroke="currentColor"/><text fill="currentColor" font-size="12"><tspan x="52" y="64">CASA DE</tspan><tspan x="52" y="79">DINERO</tspan></text></g><g class="mark" transform="translate(0 -42) scale(1.7) translate(-16 -16)" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 29.5h24M6.5 29.5V18M25.5 29.5V18M4 18c2.4-1.5 3.5-3.9 4-7.2h16c.5 3.3 1.6 5.7 4 7.2zM12 29.5V25a4 4 0 0 1 8 0v4.5M16 10.8V8.3M13.7 8.3h4.6M16 1c1.9 2.2 1.9 4.6 0 7.3-1.9-2.7-1.9-5.1 0-7.3zM17 8.3c.2-2.7 1.5-4 2.9-3.8 1.5.2 1.7 1.9.5 2.4M15 8.3c-.2-2.7-1.5-4-2.9-3.8-1.5.2-1.7 1.9-.5 2.4"/></g><g class="callout"><path d="M-160-176-132-160V-41" pathLength="1" fill="none" stroke="#625d58"/><circle cx="-262" cy="-186" r="4" fill="var(--color-mint-500)"/><text x="-250" y="-181" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="-250" dy="0">DEDICATED</tspan><tspan x="-250" dy="19">SUPPORT</tspan></text></g><g class="callout"><path d="M115-138 59-106V-84" pathLength="1" fill="none" stroke="#625d58"/><circle cx="126" cy="-142" r="4" fill="var(--color-mint-500)"/><text x="138" y="-137" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="138" dy="0">BUILT FOR</tspan><tspan x="138" dy="19">DEVELOPERS</tspan></text></g></svg></div>
+          <div class="layer" style="z-index:1"><svg width="1" height="1" style="font-family:var(--fonts-mono)"><path d="M-195 0 0-112.5 195 0 0 112.5z" fill="#0c0c0b" stroke="currentColor"/><path d="M-195 0v14L0 126.5 195 14V0L0 112.5zM0 112.5v14" fill="#0c0c0b" stroke="currentColor"/><g transform="matrix(.866 -.5 .866 .5 -195 0)"><path class="soft" d="M155 16h10M160 11v10M155 40h10M160 35v10M11 64h10M16 59v10M35 64h10M40 59v10M59 64h10M64 59v10M83 64h10M88 59v10M107 64h10M112 59v10M131 64h10M136 59v10M155 64h10M160 59v10M179 64h10M184 59v10M203 64h10M208 59v10M11 88h10M16 83v10M35 88h10M40 83v10M59 88h10M64 83v10M83 88h10M88 83v10M107 88h10M112 83v10M131 88h10M136 83v10M155 88h10M160 83v10M179 88h10M184 83v10M203 88h10M208 83v10M11 112h10M16 107v10M35 112h10M40 107v10M59 112h10M64 107v10M83 112h10M88 107v10M107 112h10M112 107v10M131 112h10M136 107v10M155 112h10M160 107v10M179 112h10M184 107v10M203 112h10M208 107v10M11 136h10M16 131v10M35 136h10M40 131v10M59 136h10M64 131v10M83 136h10M88 131v10M107 136h10M112 131v10M131 136h10M136 131v10M155 136h10M160 131v10M179 136h10M184 131v10M203 136h10M208 131v10" stroke="currentColor" fill="none"/><rect x="11" y="10" width="138" height="45" fill="#0c0c0b" stroke="currentColor"/><text fill="currentColor" font-size="12"><tspan x="22" y="29">CASA DE DINERO</tspan><tspan x="22" y="44">BANK TECH</tspan></text><path d="M0 151H225M0 188H225" stroke="currentColor"/><path class="mark" d="M14 160h2v19h-2zM18.5 160h2v19h-2zM23.5 160h5v19h-5zM31.0 160h2v19h-2zM35.0 160h2v19h-2zM39.0 160h5v19h-5zM47.0 160h3v19h-3zM52.0 160h2v19h-2zM57.0 160h8v19h-8zM67.5 160h3v19h-3zM72.5 160h14v19h-14zM88.5 160h3v19h-3zM93.5 160h2v19h-2zM98.5 160h14v19h-14zM115.0 160h14v19h-14zM131.5 160h2v19h-2zM135.5 160h3v19h-3zM141.0 160h11v19h-11zM155.0 160h14v19h-14zM171.5 160h2v19h-2zM176.5 160h3v19h-3zM182.5 160h5v19h-5zM190.5 160h2v19h-2zM194.5 160h2v19h-2zM199.0 160h3v19h-3zM204.0 160h8.0v19h-8.0zM14 197h14v19h-14zM30.5 197h2v19h-2zM35.0 197h8v19h-8zM46.0 197h3v19h-3zM52.0 197h2v19h-2zM56.5 197h5v19h-5zM64.5 197h3v19h-3zM70.0 197h5v19h-5zM77.0 197h2v19h-2zM81.5 197h3v19h-3zM86.5 197h2v19h-2zM90.5 197h5v19h-5zM98.5 197h3v19h-3zM104.5 197h8v19h-8zM115.5 197h5v19h-5zM123.5 197h3v19h-3zM128.5 197h11v19h-11zM141.5 197h2v19h-2zM146.0 197h2v19h-2zM151.0 197h11v19h-11zM164.5 197h3v19h-3zM169.5 197h3v19h-3zM175.0 197h11v19h-11zM189.0 197h3v19h-3zM195.0 197h8v19h-8zM205.0 197h3v19h-3z" fill="currentColor"/></g><g class="mark" transform="translate(5 -76) scale(1.6) translate(-16 -16)" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 29.5h24M6.5 29.5V18M25.5 29.5V18M4 18c2.4-1.5 3.5-3.9 4-7.2h16c.5 3.3 1.6 5.7 4 7.2zM12 29.5V25a4 4 0 0 1 8 0v4.5M16 10.8V8.3M13.7 8.3h4.6M16 1c1.9 2.2 1.9 4.6 0 7.3-1.9-2.7-1.9-5.1 0-7.3zM17 8.3c.2-2.7 1.5-4 2.9-3.8 1.5.2 1.7 1.9.5 2.4M15 8.3c-.2-2.7-1.5-4-2.9-3.8-1.5.2-1.7 1.9-.5 2.4"/></g><g class="callout"><path d="M-163-210-103-174V-36" pathLength="1" fill="none" stroke="#625d58"/><circle cx="-260" cy="-210" r="4" fill="var(--color-pink-500)"/><text x="-248" y="-205" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="-248" dy="0">BANK</tspan><tspan x="-248" dy="19">LICENSE</tspan></text></g><g class="callout"><path d="M69-150 17-121V-97" pathLength="1" fill="none" stroke="#625d58"/><circle cx="77" cy="-154" r="4" fill="var(--color-pink-500)"/><text x="89" y="-149" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="89" dy="0">FUNDS</tspan><tspan x="89" dy="19">PROTECTED</tspan></text></g><g class="callout"><path d="M177-69 125-40V-17" pathLength="1" fill="none" stroke="#625d58"/><circle cx="186" cy="-75" r="4" fill="var(--color-pink-500)"/><text x="198" y="-70" fill="#f9f5ef" font-size="15" letter-spacing=".6"><tspan x="198" dy="0">EARN</tspan><tspan x="198" dy="19">INTEREST</tspan></text></g></svg></div>
+      </div>
+      <div class="absolute inset-0 md:right-1/2">
+        <div class="story-rail"><div class="story-fill"></div></div>
+          <p class="step-label" aria-hidden="true"><span>01</span>Your app</p>
+          <p class="step-label" aria-hidden="true"><span>02</span>Your tech</p>
+          <p class="step-label" aria-hidden="true"><span>03</span>Our platform</p>
+          <p class="step-label" aria-hidden="true"><span>04</span>Our bank license</p>
+          <div class="story-panel"><h2 class="serif h-story">Banking infrastructure<br>ready to <em>evolve</em></h2><p class="mt-2 lg:mt-[14px] max-w-[270px] lg:max-w-[394px] text-[16px] leading-6 font-light">We run our own core banking platform and license, so we move as quickly as money does. <a class="text-[var(--color-stone-100)] underline underline-offset-4" href="#developers">Agentic finance.</a> Stablecoins. Whatever is next.</p></div>
+          <div class="story-panel"><h3 class="serif h-section"><span class="sr-only">Your app: </span>Differentiate</h3><p class="mt-3 lg:mt-[11px] text-[16px] leading-6 lg:text-[20px] lg:leading-7 font-light max-w-[540px]">Put banking inside your app<br>and keep the customer yours.</p></div>
+          <div class="story-panel"><h3 class="serif h-section"><span class="sr-only">Your tech: </span>Integrate</h3><p class="mt-3 lg:mt-[11px] text-[16px] leading-6 lg:text-[20px] lg:leading-7 font-light max-w-[540px]">Connect your own stack<br>to our platform with one API.</p></div>
+          <div class="story-panel"><h3 class="serif h-section"><span class="sr-only">Our platform: </span>Power</h3><p class="mt-3 lg:mt-[11px] text-[16px] leading-6 lg:text-[20px] lg:leading-7 font-light max-w-[540px]">Grow your product on banking infrastructure that scales.</p></div>
+          <div class="story-panel"><h3 class="serif h-section"><span class="sr-only">Our bank license: </span>Secure</h3><p class="mt-3 lg:mt-[11px] text-[16px] leading-6 lg:text-[20px] lg:leading-7 font-light max-w-[540px]">Keep customer money safe<br>under our regulatory cover.</p><div class="mt-8"><a class="btn btn-lg" href="#contact">Contact sales</a></div></div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- Use cases -->
+<section id="solutions" class="line-t">
+  <div class="frame"><div class="md:grid md:grid-cols-2 lg:grid-cols-[minmax(0,708fr)_minmax(0,692fr)] lg:min-h-[932px]">
+    <div class="py-10 md:py-12 lg:py-20 pl-[calc(var(--gutter)-var(--edge))] pr-[calc(var(--gutter)-var(--edge))] md:pr-5 lg:pr-14 md:min-h-[870px] lg:min-h-0">
+      <h2 class="serif h-section">Designed to help you build</h2>
+      <ul class="mt-8">
+          <li class="acc">
+            <h3><button type="button" class="serif" aria-expanded="false" aria-controls="acc-0">Payment platforms</button></h3>
+            <div class="acc-body" id="acc-0"><div>
+              <p class="text-[16px] leading-6 max-w-[478px]">Build payment products for any use case on dedicated safeguarding accounts and direct payment rails.</p>
+              <ul class="mt-6 space-y-3 text-[16px] leading-[22px]"><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-shield"/></svg>Fully compliant</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-swap"/></svg>Flexible accounts</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-trend"/></svg>Competitive interest rates</li></ul>
+              <div class="pt-6 pb-6 lg:pb-8"><a class="btn " href="#contact">Learn more</a></div>
+            </div></div>
+            <div class="acc-bar"></div>
+          </li>
+          <li class="acc">
+            <h3><button type="button" class="serif" aria-expanded="false" aria-controls="acc-1">Wealth and savings apps</button></h3>
+            <div class="acc-body" id="acc-1"><div>
+              <p class="text-[16px] leading-6 max-w-[478px]">Simplify reconciliation and keep customers longer with embedded accounts and strong interest rates.</p>
+              <ul class="mt-6 space-y-3 text-[16px] leading-[22px]"><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-wallet"/></svg>Bigger share of wallet</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-sync"/></svg>Instant reconciliation</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-shield"/></svg>CASS compliant</li></ul>
+              <div class="pt-6 pb-6 lg:pb-8"><a class="btn " href="#contact">Learn more</a></div>
+            </div></div>
+            <div class="acc-bar"></div>
+          </li>
+          <li class="acc">
+            <h3><button type="button" class="serif" aria-expanded="false" aria-controls="acc-2">Lending</button></h3>
+            <div class="acc-body" id="acc-2"><div>
+              <p class="text-[16px] leading-6 max-w-[478px]">Collect repayments smoothly and let embedded bank accounts take care of reporting and compliance.</p>
+              <ul class="mt-6 space-y-3 text-[16px] leading-[22px]"><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-trend"/></svg>Earn interest or commission</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bolt"/></svg>Open new accounts instantly</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-spark"/></svg>Own your customer experience</li></ul>
+              <div class="pt-6 pb-6 lg:pb-8"><a class="btn " href="#contact">Learn more</a></div>
+            </div></div>
+            <div class="acc-bar"></div>
+          </li>
+          <li class="acc">
+            <h3><button type="button" class="serif" aria-expanded="false" aria-controls="acc-3">Proptech solutions</button></h3>
+            <div class="acc-body" id="acc-3"><div>
+              <p class="text-[16px] leading-6 max-w-[478px]">Give every client a dedicated CMP compliant account, with quick onboarding and easy reconciliation.</p>
+              <ul class="mt-6 space-y-3 text-[16px] leading-[22px]"><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-building"/></svg>Fast account opening</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-swap"/></svg>Simple reconciliation</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-shield"/></svg>CMP compliant</li></ul>
+              <div class="pt-6 pb-6 lg:pb-8"><a class="btn " href="#contact">Learn more</a></div>
+            </div></div>
+            <div class="acc-bar"></div>
+          </li>
+          <li class="acc">
+            <h3><button type="button" class="serif" aria-expanded="false" aria-controls="acc-4">FX and remittance</button></h3>
+            <div class="acc-body" id="acc-4"><div>
+              <p class="text-[16px] leading-6 max-w-[478px]">Run cross-border payments, remittances, FX and savings from dedicated, protected bank accounts.</p>
+              <ul class="mt-6 space-y-3 text-[16px] leading-[22px]"><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bolt"/></svg>Fast deployment</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-spark"/></svg>Better customer experience</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-shield"/></svg>Safe and compliant</li></ul>
+              <div class="pt-6 pb-6 lg:pb-8"><a class="btn " href="#contact">Learn more</a></div>
+            </div></div>
+            <div class="acc-bar"></div>
+          </li>
+          <li class="acc">
+            <h3><button type="button" class="serif" aria-expanded="false" aria-controls="acc-5">Employee wellbeing and payroll solutions</button></h3>
+            <div class="acc-body" id="acc-5"><div>
+              <p class="text-[16px] leading-6 max-w-[478px]">Extend your employee benefits with embedded savings accounts, and stay compliant with safeguarding.</p>
+              <ul class="mt-6 space-y-3 text-[16px] leading-[22px]"><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-wallet"/></svg>Bigger share of wallet</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-sync"/></svg>Seamless user journeys</li><li class="flex items-center gap-[14px]"><svg class="icon w-5 h-5 -ml-[2px]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-bolt"/></svg>Fast integration</li></ul>
+              <div class="pt-6 pb-6 lg:pb-8"><a class="btn " href="#contact">Learn more</a></div>
+            </div></div>
+            <div class="acc-bar"></div>
+          </li>
+      </ul>
+    </div>
+    <div id="visual" data-mode="ui" class="relative h-[464px] md:h-auto overflow-hidden bg-[var(--color-stone-1100)]">
+      <div class="view view-ui" id="view-ui"><div id="scenes">
+        <div class="scene "><canvas data-scene="lake" hidden></canvas><img class="" src="https://images.unsplash.com/photo-1697321400498-f468b8dfc4d0?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8NXx8bW91bnRhaW4lMjBsYWtlJTIwcmVmbGVjdGlvbiUyMHN1bnNldHxlbnwxfDF8fHwxNzk4NDQ5Mzg0fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600" srcset="https://images.unsplash.com/photo-1697321400498-f468b8dfc4d0?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8NXx8bW91bnRhaW4lMjBsYWtlJTIwcmVmbGVjdGlvbiUyMHN1bnNldHxlbnwxfDF8fHwxNzk4NDQ5Mzg0fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=640 480w, https://images.unsplash.com/photo-1697321400498-f468b8dfc4d0?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8NXx8bW91bnRhaW4lMjBsYWtlJTIwcmVmbGVjdGlvbiUyMHN1bnNldHxlbnwxfDF8fHwxNzk4NDQ5Mzg0fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=800&amp;h=1066 800w, https://images.unsplash.com/photo-1697321400498-f468b8dfc4d0?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8NXx8bW91bnRhaW4lMjBsYWtlJTIwcmVmbGVjdGlvbiUyMHN1bnNldHxlbnwxfDF8fHwxNzk4NDQ5Mzg0fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600 1200w" sizes="(min-width: 768px) 50vw, 100vw" width="1200" height="1600" loading="lazy" decoding="async" style="background:#26260c" alt="Orange mountain peaks reflected in a still lake"><p class="credit">Photo by <a href="https://unsplash.com/@johndmurphey?utm_source=casa_de_dinero&amp;utm_medium=referral">John Murphey</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p></div>
+        <div class="scene "><canvas data-scene="clouds" hidden></canvas><img class="" src="https://images.unsplash.com/photo-1554795833-34d9f2995c37?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjJ8fGRyYW1hdGljJTIwY2xvdWRzJTIwZHVza3xlbnwxfDF8fHwxNzk4NDQ5Mzg1fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600" srcset="https://images.unsplash.com/photo-1554795833-34d9f2995c37?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjJ8fGRyYW1hdGljJTIwY2xvdWRzJTIwZHVza3xlbnwxfDF8fHwxNzk4NDQ5Mzg1fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=640 480w, https://images.unsplash.com/photo-1554795833-34d9f2995c37?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjJ8fGRyYW1hdGljJTIwY2xvdWRzJTIwZHVza3xlbnwxfDF8fHwxNzk4NDQ5Mzg1fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=800&amp;h=1066 800w, https://images.unsplash.com/photo-1554795833-34d9f2995c37?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjJ8fGRyYW1hdGljJTIwY2xvdWRzJTIwZHVza3xlbnwxfDF8fHwxNzk4NDQ5Mzg1fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600 1200w" sizes="(min-width: 768px) 50vw, 100vw" width="1200" height="1600" loading="lazy" decoding="async" style="background:#260c26" alt="Glowing orange clouds at dusk"><p class="credit">Photo by <a href="https://unsplash.com/@danielgregoire?utm_source=casa_de_dinero&amp;utm_medium=referral">Daniel Gregoire</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p></div>
+        <div class="scene "><canvas data-scene="hills" hidden></canvas><img class="" src="https://images.unsplash.com/photo-1759434188645-d6d2d357a659?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjF8fG1pc3R5JTIwaGlsbHMlMjBsYXllcnN8ZW58MXwxfHx8MTc5ODQ0OTM4Nnww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600" srcset="https://images.unsplash.com/photo-1759434188645-d6d2d357a659?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjF8fG1pc3R5JTIwaGlsbHMlMjBsYXllcnN8ZW58MXwxfHx8MTc5ODQ0OTM4Nnww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=640 480w, https://images.unsplash.com/photo-1759434188645-d6d2d357a659?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjF8fG1pc3R5JTIwaGlsbHMlMjBsYXllcnN8ZW58MXwxfHx8MTc5ODQ0OTM4Nnww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=800&amp;h=1066 800w, https://images.unsplash.com/photo-1759434188645-d6d2d357a659?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MjF8fG1pc3R5JTIwaGlsbHMlMjBsYXllcnN8ZW58MXwxfHx8MTc5ODQ0OTM4Nnww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600 1200w" sizes="(min-width: 768px) 50vw, 100vw" width="1200" height="1600" loading="lazy" decoding="async" style="background:#737373" alt="Layers of hills in morning mist"><p class="credit">Photo by <a href="https://unsplash.com/@supergios?utm_source=casa_de_dinero&amp;utm_medium=referral">Jonny Gios</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p></div>
+        <div class="scene "><canvas data-scene="mist" hidden></canvas><img class="" src="https://images.unsplash.com/photo-1793012317548-d113d3d0b10b?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MXx8YW5kYWx1c2lhJTIwd2hpdGUlMjBhcmNoJTIwYXJjaGl0ZWN0dXJlfGVufDF8MXx8fDE3OTg0NDkzODd8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600" srcset="https://images.unsplash.com/photo-1793012317548-d113d3d0b10b?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MXx8YW5kYWx1c2lhJTIwd2hpdGUlMjBhcmNoJTIwYXJjaGl0ZWN0dXJlfGVufDF8MXx8fDE3OTg0NDkzODd8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=640 480w, https://images.unsplash.com/photo-1793012317548-d113d3d0b10b?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MXx8YW5kYWx1c2lhJTIwd2hpdGUlMjBhcmNoJTIwYXJjaGl0ZWN0dXJlfGVufDF8MXx8fDE3OTg0NDkzODd8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=800&amp;h=1066 800w, https://images.unsplash.com/photo-1793012317548-d113d3d0b10b?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MXx8YW5kYWx1c2lhJTIwd2hpdGUlMjBhcmNoJTIwYXJjaGl0ZWN0dXJlfGVufDF8MXx8fDE3OTg0NDkzODd8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600 1200w" sizes="(min-width: 768px) 50vw, 100vw" width="1200" height="1600" loading="lazy" decoding="async" style="background:#26260c" alt="Sunlit Andalusian courtyard with a carved arch"><p class="credit">Photo by <a href="https://unsplash.com/@v1ka?utm_source=casa_de_dinero&amp;utm_medium=referral">Viktoryia Sokareva</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p></div>
+        <div class="scene "><canvas data-scene="snow" hidden></canvas><img class="" src="https://images.unsplash.com/photo-1777557215949-192a8c51862a?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTl8fG1lZGl0ZXJyYW5lYW4lMjBjb2FzdCUyMGFlcmlhbHxlbnwxfDF8fHwxNzk4NDQ5Mzg3fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600" srcset="https://images.unsplash.com/photo-1777557215949-192a8c51862a?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTl8fG1lZGl0ZXJyYW5lYW4lMjBjb2FzdCUyMGFlcmlhbHxlbnwxfDF8fHwxNzk4NDQ5Mzg3fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=640 480w, https://images.unsplash.com/photo-1777557215949-192a8c51862a?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTl8fG1lZGl0ZXJyYW5lYW4lMjBjb2FzdCUyMGFlcmlhbHxlbnwxfDF8fHwxNzk4NDQ5Mzg3fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=800&amp;h=1066 800w, https://images.unsplash.com/photo-1777557215949-192a8c51862a?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTl8fG1lZGl0ZXJyYW5lYW4lMjBjb2FzdCUyMGFlcmlhbHxlbnwxfDF8fHwxNzk4NDQ5Mzg3fDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600 1200w" sizes="(min-width: 768px) 50vw, 100vw" width="1200" height="1600" loading="lazy" decoding="async" style="background:#0c4040" alt="Mediterranean harbour seen from above"><p class="credit">Photo by <a href="https://unsplash.com/@zthijs?utm_source=casa_de_dinero&amp;utm_medium=referral">Thijs</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p></div>
+        <div class="scene "><canvas data-scene="petals" hidden></canvas><img class="" src="https://images.unsplash.com/photo-1697654792987-d5f6bdba0c83?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MXx8b3JhbmdlJTIwcGV0YWxzJTIwbWFjcm98ZW58MXwxfHx8MTc5ODQ0OTM4OHww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600" srcset="https://images.unsplash.com/photo-1697654792987-d5f6bdba0c83?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MXx8b3JhbmdlJTIwcGV0YWxzJTIwbWFjcm98ZW58MXwxfHx8MTc5ODQ0OTM4OHww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=640 480w, https://images.unsplash.com/photo-1697654792987-d5f6bdba0c83?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MXx8b3JhbmdlJTIwcGV0YWxzJTIwbWFjcm98ZW58MXwxfHx8MTc5ODQ0OTM4OHww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=800&amp;h=1066 800w, https://images.unsplash.com/photo-1697654792987-d5f6bdba0c83?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MXx8b3JhbmdlJTIwcGV0YWxzJTIwbWFjcm98ZW58MXwxfHx8MTc5ODQ0OTM4OHww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600 1200w" sizes="(min-width: 768px) 50vw, 100vw" width="1200" height="1600" loading="lazy" decoding="async" style="background:#a67359" alt="Close view of orange petals"><p class="credit">Photo by <a href="https://unsplash.com/@jersey_photos?utm_source=casa_de_dinero&amp;utm_medium=referral">Travis Leery</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p></div>
+      </div><div id="card" class="card relative"></div></div>
+      <div class="view view-api" id="view-api" inert><div id="card-api" class="card relative"></div></div>
+      <button id="card-switch" type="button" role="switch" aria-checked="false" aria-label="Show API response" class="switch mono absolute left-1/2 -translate-x-1/2 top-[calc(50%+177px)] md:top-[calc(50%+226px)] lg:top-[calc(50%+268px)]"><span class="ui">UI</span><span class="knob"></span><span class="api">API</span></button>
+    </div>
+  </div></div>
+</section>
+
+<!-- Products -->
+<section id="products" class="line-t">
+  <div class="wrap pt-10 md:pt-12 lg:pt-20 pb-10 md:pb-[72px] lg:pb-[120px]">
+    <h2 class="serif h-section">Our products</h2>
+    <div class="mt-10 md:mt-12 lg:mt-14 grid gap-9 md:gap-6 md:grid-cols-2 lg:gap-10"><div><h3 class="text-[20px] leading-6 md:text-[24px] md:leading-[28.8px] lg:text-[28px] lg:leading-[33.6px] font-light text-[var(--color-stone-100)] mb-5 md:mb-6 lg:mb-7">Platform banking</h3>
+          <ul>
+            <li class="product flex items-start gap-3 lg:gap-6"><span class="product-icon"><svg class="icon w-5 h-5 lg:w-[30px] lg:h-[30px]" style="stroke-width:.9" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-frame"/></svg></span><div class="product-text flex-1 pb-3 mb-3 lg:pb-[25px] lg:mb-[23px] border-b border-dashed"><h4 class="text-[16px] leading-[20.8px] lg:text-[20px] lg:leading-[26px]"><a class="product-link" href="#contact">Embedded bank accounts</a></h4><p class="text-[12px] leading-4 lg:text-[16px] lg:leading-5 lg:mt-[3px] text-[var(--color-stone-600)]">Bank accounts for any product you build</p></div><svg class="icon product-arrow"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></li>
+            <li class="product flex items-start gap-3 lg:gap-6"><span class="product-icon"><svg class="icon w-5 h-5 lg:w-[30px] lg:h-[30px]" style="stroke-width:.9" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-trend"/></svg></span><div class="product-text flex-1 pb-3 mb-3 lg:pb-[25px] lg:mb-[23px] border-b border-dashed"><h4 class="text-[16px] leading-[20.8px] lg:text-[20px] lg:leading-[26px]"><a class="product-link" href="#contact">Savings accounts</a></h4><p class="text-[12px] leading-4 lg:text-[16px] lg:leading-5 lg:mt-[3px] text-[var(--color-stone-600)]">Accounts that pay your customers interest</p></div><svg class="icon product-arrow"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></li>
+            <li class="product flex items-start gap-3 lg:gap-6"><span class="product-icon"><svg class="icon w-5 h-5 lg:w-[30px] lg:h-[30px]" style="stroke-width:.9" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-shield"/></svg></span><div class="product-text flex-1 pb-3 mb-3 lg:pb-[25px] lg:mb-[23px] border-b border-dashed"><h4 class="text-[16px] leading-[20.8px] lg:text-[20px] lg:leading-[26px]"><a class="product-link" href="#contact">Safeguarding accounts</a></h4><p class="text-[12px] leading-4 lg:text-[16px] lg:leading-5 lg:mt-[3px] text-[var(--color-stone-600)]">Ringfenced accounts for EMIs and PIs</p></div><svg class="icon product-arrow"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></li>
+            <li class="product flex items-start gap-3 lg:gap-6"><span class="product-icon"><svg class="icon w-5 h-5 lg:w-[30px] lg:h-[30px]" style="stroke-width:.9" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-users"/></svg></span><div class="product-text flex-1 "><h4 class="text-[16px] leading-[20.8px] lg:text-[20px] lg:leading-[26px]"><a class="product-link" href="#contact">Client money accounts</a></h4><p class="text-[12px] leading-4 lg:text-[16px] lg:leading-5 lg:mt-[3px] text-[var(--color-stone-600)]">Accounts built for CASS and CMP rules</p></div><svg class="icon product-arrow"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></li>
+          </ul></div>
+        <div><div class=""><h3 class="text-[20px] leading-6 md:text-[24px] md:leading-[28.8px] lg:text-[28px] lg:leading-[33.6px] font-light text-[var(--color-stone-100)] mb-5 md:mb-6 lg:mb-7">Business banking</h3><ul>
+            <li class="product flex items-start gap-3 lg:gap-6"><span class="product-icon"><svg class="icon w-5 h-5 lg:w-[30px] lg:h-[30px]" style="stroke-width:.9" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-building"/></svg></span><div class="product-text flex-1 "><h4 class="text-[16px] leading-[20.8px] lg:text-[20px] lg:leading-[26px]"><a class="product-link" href="#contact">Business bank accounts</a></h4><p class="text-[12px] leading-4 lg:text-[16px] lg:leading-5 lg:mt-[3px] text-[var(--color-stone-600)]">Your own operating account, by API or in our app</p></div><svg class="icon product-arrow"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></li>
+          </ul></div><div class="line-t pt-2 mt-6"><h3 class="text-[20px] leading-6 md:text-[24px] md:leading-[28.8px] lg:text-[28px] lg:leading-[33.6px] font-light text-[var(--color-stone-100)] mb-5 md:mb-6 lg:mb-7">Onboarding</h3><ul>
+            <li class="product flex items-start gap-3 lg:gap-6"><span class="product-icon"><svg class="icon w-5 h-5 lg:w-[30px] lg:h-[30px]" style="stroke-width:.9" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-eye"/></svg></span><div class="product-text flex-1 "><h4 class="text-[16px] leading-[20.8px] lg:text-[20px] lg:leading-[26px]"><a class="product-link" href="#contact">Verify</a></h4><p class="text-[12px] leading-4 lg:text-[16px] lg:leading-5 lg:mt-[3px] text-[var(--color-stone-600)]">Automated customer onboarding and KYC</p></div><svg class="icon product-arrow"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></li>
+          </ul></div><div class="line-t pt-2 mt-6"><h3 class="text-[20px] leading-6 md:text-[24px] md:leading-[28.8px] lg:text-[28px] lg:leading-[33.6px] font-light text-[var(--color-stone-100)] mb-5 md:mb-6 lg:mb-7">Payments</h3><ul>
+            <li class="product flex items-start gap-3 lg:gap-6"><span class="product-icon"><svg class="icon w-5 h-5 lg:w-[30px] lg:h-[30px]" style="stroke-width:.9" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-swap"/></svg></span><div class="product-text flex-1 "><h4 class="text-[16px] leading-[20.8px] lg:text-[20px] lg:leading-[26px]"><a class="product-link" href="#contact">Payments</a></h4><p class="text-[12px] leading-4 lg:text-[16px] lg:leading-5 lg:mt-[3px] text-[var(--color-stone-600)]">Payment options you control by API</p></div><svg class="icon product-arrow"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></li>
+          </ul></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Stories -->
+<section id="stories" class="line-t overflow-hidden">
+  <div class="wrap py-10 md:py-12 lg:py-20">
+    <div class="flex justify-between items-end"><h2 class="serif h-section">Powering the future of finance</h2><span class="hidden lg:block"><a class="btn !text-[var(--color-stone-500)]" href="#contact">View all stories<svg class="icon "  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></a></span></div>
+    <ul class="stories mt-8 lg:mt-12">
+          <li class="group relative"><a href="#contact" class="block"><span class="block overflow-hidden"><img class="w-full aspect-[413/232] object-cover transition-transform duration-500 group-hover:scale-[1.03]" src="https://images.unsplash.com/photo-1762512346988-045f4d5ad2b3?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTV8fHRlYW0lMjBtZWV0aW5nJTIwaGFuZHMlMjBsYXB0b3BzJTIwdGFibGUlMjBvdmVyaGVhZHxlbnwxfDB8fHwxNzk4NDQ5NDEzfDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1240&amp;h=697" srcset="https://images.unsplash.com/photo-1762512346988-045f4d5ad2b3?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTV8fHRlYW0lMjBtZWV0aW5nJTIwaGFuZHMlMjBsYXB0b3BzJTIwdGFibGUlMjBvdmVyaGVhZHxlbnwxfDB8fHwxNzk4NDQ5NDEzfDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=270 480w, https://images.unsplash.com/photo-1762512346988-045f4d5ad2b3?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTV8fHRlYW0lMjBtZWV0aW5nJTIwaGFuZHMlMjBsYXB0b3BzJTIwdGFibGUlMjBvdmVyaGVhZHxlbnwxfDB8fHwxNzk4NDQ5NDEzfDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=826&amp;h=464 826w, https://images.unsplash.com/photo-1762512346988-045f4d5ad2b3?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTV8fHRlYW0lMjBtZWV0aW5nJTIwaGFuZHMlMjBsYXB0b3BzJTIwdGFibGUlMjBvdmVyaGVhZHxlbnwxfDB8fHwxNzk4NDQ5NDEzfDA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1240&amp;h=697 1240w" sizes="(min-width: 1024px) 33vw, 90vw" width="1240" height="697" loading="lazy" decoding="async" style="background:#262626" alt="People working together at a long table, seen from above"></span><h3 class="mt-4 text-[18px] leading-[22px] md:text-[24px] md:leading-8 font-light md:min-h-[96px]">Anka adds business savings accounts to its product suite with Casa de Dinero</h3></a><p class="credit">Photo by <a href="https://unsplash.com/@hashcode_error?utm_source=casa_de_dinero&amp;utm_medium=referral">Jaykumar Bherwani</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p><span class="flex items-center gap-[7px] h-7 mt-7 text-[var(--color-stone-100)]"><span style="font:800 23px var(--fonts-sans);letter-spacing:-.06em">ANKA</span></span></li>
+          <li class="group relative"><a href="#contact" class="block"><span class="block overflow-hidden"><img class="w-full aspect-[413/232] object-cover transition-transform duration-500 group-hover:scale-[1.03]" src="https://images.unsplash.com/photo-1660675587581-658b751954cd?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTZ8fHBvZGNhc3QlMjBtaWNyb3Bob25lJTIwc3R1ZGlvfGVufDF8MHx8fDE3OTg0NDkzODl8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1240&amp;h=697" srcset="https://images.unsplash.com/photo-1660675587581-658b751954cd?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTZ8fHBvZGNhc3QlMjBtaWNyb3Bob25lJTIwc3R1ZGlvfGVufDF8MHx8fDE3OTg0NDkzODl8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=270 480w, https://images.unsplash.com/photo-1660675587581-658b751954cd?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTZ8fHBvZGNhc3QlMjBtaWNyb3Bob25lJTIwc3R1ZGlvfGVufDF8MHx8fDE3OTg0NDkzODl8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=826&amp;h=464 826w, https://images.unsplash.com/photo-1660675587581-658b751954cd?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTZ8fHBvZGNhc3QlMjBtaWNyb3Bob25lJTIwc3R1ZGlvfGVufDF8MHx8fDE3OTg0NDkzODl8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1240&amp;h=697 1240w" sizes="(min-width: 1024px) 33vw, 90vw" width="1240" height="697" loading="lazy" decoding="async" style="background:#402626" alt="Studio microphone on a wooden table"></span><h3 class="mt-4 text-[18px] leading-[22px] md:text-[24px] md:leading-8 font-light md:min-h-[96px]">Provant cuts payment complexity with embedded accounts from Casa de Dinero</h3></a><p class="credit">Photo by <a href="https://unsplash.com/@dlxmedia?utm_source=casa_de_dinero&amp;utm_medium=referral">dlxmedia.hu</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p><span class="flex items-center gap-[7px] h-7 mt-7 text-[var(--color-stone-100)]"><span style="font:700 17px/1 var(--fonts-sans);letter-spacing:-.03em;border-top:3px solid;padding-top:2px">PROVANT</span></span></li>
+          <li class="group relative"><a href="#contact" class="block"><span class="block overflow-hidden"><img class="w-full aspect-[413/232] object-cover transition-transform duration-500 group-hover:scale-[1.03]" src="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8NHx8aGFuZHMlMjBzaGFyaW5nJTIwbWVhbCUyMHRhYmxlJTIwb3ZlcmhlYWR8ZW58MXwwfHx8MTc5ODQ0OTM5MHww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1240&amp;h=697" srcset="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8NHx8aGFuZHMlMjBzaGFyaW5nJTIwbWVhbCUyMHRhYmxlJTIwb3ZlcmhlYWR8ZW58MXwwfHx8MTc5ODQ0OTM5MHww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=270 480w, https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8NHx8aGFuZHMlMjBzaGFyaW5nJTIwbWVhbCUyMHRhYmxlJTIwb3ZlcmhlYWR8ZW58MXwwfHx8MTc5ODQ0OTM5MHww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=826&amp;h=464 826w, https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8NHx8aGFuZHMlMjBzaGFyaW5nJTIwbWVhbCUyMHRhYmxlJTIwb3ZlcmhlYWR8ZW58MXwwfHx8MTc5ODQ0OTM5MHww&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1240&amp;h=697 1240w" sizes="(min-width: 1024px) 33vw, 90vw" width="1240" height="697" loading="lazy" decoding="async" style="background:#404040" alt="Friends sharing plates of food at a table"></span><h3 class="mt-4 text-[18px] leading-[22px] md:text-[24px] md:leading-8 font-light md:min-h-[96px]">Yarrow raises spending limits and grows beyond cards with embedded accounts</h3></a><p class="credit">Photo by <a href="https://unsplash.com/@danielcgold?utm_source=casa_de_dinero&amp;utm_medium=referral">Dan Gold</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p><span class="flex items-center gap-[7px] h-7 mt-7 text-[var(--color-stone-100)]"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M2 3c5 0 7 3 8 7 1-4 3-7 8-7-1 5-3 8-6 9l-1 6H9l-1-6C5 11 3 8 2 3z"/></svg><span style="font:500 20px var(--fonts-sans)">yarrow</span></span></li>
+    </ul>
+    <p class="mt-8 text-center lg:hidden"><a class="btn " href="#contact">View all stories<svg class="icon "  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+  </div>
+</section>
+
+<!-- Developers -->
+<section id="developers" class="line-t">
+  <div class="frame"><div class="md:grid md:grid-cols-2">
+    <div class="pt-16 pb-10 lg:py-20 pl-[calc(var(--gutter)-var(--edge))] pr-[calc(var(--gutter)-var(--edge))]">
+      <h2 class="serif h-section">Start coding today</h2>
+      <dl class="mt-12 lg:mt-16 space-y-5 text-[16px] leading-5 lg:text-[18px] lg:leading-[26px]">
+            <div class="relative pl-8 lg:pl-[38px]"><svg class="absolute left-0 top-[2px] lg:top-[3px] w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#85eda5"/><path d="m4.800 8.300 2.200 2.200 4.300-4.700" fill="none" stroke="#0c0c0b" stroke-width="1.500"/></svg><dt>Purpose-built API</dt><dd class="mt-1 text-[var(--color-stone-600)]">Clean JSON over REST</dd></div>
+            <div class="relative pl-8 lg:pl-[38px]"><svg class="absolute left-0 top-[2px] lg:top-[3px] w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#85eda5"/><path d="m4.800 8.300 2.200 2.200 4.300-4.700" fill="none" stroke="#0c0c0b" stroke-width="1.500"/></svg><dt>Clear documentation</dt><dd class="mt-1 text-[var(--color-stone-600)]">A full API reference with guides</dd></div>
+            <div class="relative pl-8 lg:pl-[38px]"><svg class="absolute left-0 top-[2px] lg:top-[3px] w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#85eda5"/><path d="m4.800 8.300 2.200 2.200 4.300-4.700" fill="none" stroke="#0c0c0b" stroke-width="1.500"/></svg><dt>Immutable architecture</dt><dd class="mt-1 text-[var(--color-stone-600)]">A core banking system built on a durable event log</dd></div>
+            <div class="relative pl-8 lg:pl-[38px]"><svg class="absolute left-0 top-[2px] lg:top-[3px] w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#85eda5"/><path d="m4.800 8.300 2.200 2.200 4.300-4.700" fill="none" stroke="#0c0c0b" stroke-width="1.500"/></svg><dt>Cloud native</dt><dd class="mt-1 text-[var(--color-stone-600)]">Scalable infrastructure that recovers on its own</dd></div>
+            <div class="relative pl-8 lg:pl-[38px]"><svg class="absolute left-0 top-[2px] lg:top-[3px] w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#85eda5"/><path d="m4.800 8.300 2.200 2.200 4.300-4.700" fill="none" stroke="#0c0c0b" stroke-width="1.500"/></svg><dt>Free sandbox</dt><dd class="mt-1 text-[var(--color-stone-600)]">Test straight away, with no fees, sales pitch or NDA</dd></div>
+      </dl>
+      <div class="mt-10 flex flex-col lg:flex-row items-center lg:items-start gap-4"><a class="btn btn-solid btn-lg" href="#contact">Try for free<svg class="icon "  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="btn btn-lg" href="#resources">View our docs</a></div>
+    </div>
+    <div class="relative grid place-items-center min-h-[480px] py-10 overflow-hidden">
+      <div class="scene on"><canvas data-scene="mountain" hidden></canvas><img class="" src="https://images.unsplash.com/photo-1692188637955-6cd365c95355?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTN8fHNub3clMjBtb3VudGFpbiUyMHBlYWslMjBibHVlJTIwc2t5fGVufDF8MXx8fDE3OTg0NDkzODl8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600" srcset="https://images.unsplash.com/photo-1692188637955-6cd365c95355?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTN8fHNub3clMjBtb3VudGFpbiUyMHBlYWslMjBibHVlJTIwc2t5fGVufDF8MXx8fDE3OTg0NDkzODl8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=480&amp;h=640 480w, https://images.unsplash.com/photo-1692188637955-6cd365c95355?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTN8fHNub3clMjBtb3VudGFpbiUyMHBlYWslMjBibHVlJTIwc2t5fGVufDF8MXx8fDE3OTg0NDkzODl8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=800&amp;h=1066 800w, https://images.unsplash.com/photo-1692188637955-6cd365c95355?ixid=M3wxMTc4MDAxfDB8MXxzZWFyY2h8MTN8fHNub3clMjBtb3VudGFpbiUyMHBlYWslMjBibHVlJTIwc2t5fGVufDF8MXx8fDE3OTg0NDkzODl8MA&amp;ixlib=rb-4.1.0&amp;auto=format&amp;fit=crop&amp;q=75&amp;w=1200&amp;h=1600 1200w" sizes="(min-width: 768px) 50vw, 100vw" width="1200" height="1600" loading="lazy" decoding="async" style="background:#262626" alt="Snowy mountain ridge under a blue sky"><p class="credit">Photo by <a href="https://unsplash.com/@bot_va?utm_source=casa_de_dinero&amp;utm_medium=referral">Michail Dementiev</a> on <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a></p></div>
+      <div class="relative w-[calc(100%-44px)] max-w-[438px] space-y-2">
+            <div class="code-box"><p class="code-title mono"><span><span class="text-[var(--color-stone-600)]">//</span> Create payee</span></p><div class="border-t border-dashed border-[var(--color-stone-900)] pt-3 pb-3 lg:pb-[22px]"><p class="text-[12px] leading-3 text-[var(--color-stone-600)]">Recipient name:</p><p class="mt-[6px] flex items-center gap-4 text-[24px] lg:text-[32px] leading-none">Rowan Ellery <svg class="w-5 h-5" viewBox="0 0 16 16" role="img" aria-label="Verified"><circle cx="8" cy="8" r="8" fill="#85eda5"/><path d="m4.8 8.3 2.2 2.2 4.3-4.7" fill="none" stroke="#0c0c0b" stroke-width="1.5"/></svg></p></div></div>
+            <div class="code-box"><button type="button" class="code-title mono" aria-expanded="true"><span><span class="text-[var(--color-stone-600)]">//</span> Request</span><svg class="icon w-3 h-3 plus text-[var(--color-stone-600)]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-plus"/></svg></button><div class="code-body"><div><pre tabindex="0"><span class="c-cmd">curl</span> "https://api.casadedinero.example/v0/people/<span class="c-var">${PERSON_ID}</span>/payees" \
+  <span class="c-flag">-X</span> 'POST' \
+  <span class="c-flag">-H</span> 'Content-Type: application/json' \
+  <span class="c-flag">-H</span> "Authorization: ApiKey <span class="c-var">$CASA_API_KEY</span>" \
+  <span class="c-flag">--data</span> '{
+    <span class="c-key">"account-holder"</span>: "Rowan Ellery",
+    <span class="c-key">"account-number"</span>: "00012345",
+    <span class="c-key">"bank-id"</span>: "000000"
+  }'</pre></div></div></div>
+            <div class="code-box"><button type="button" class="code-title mono" aria-expanded="false"><span><span class="text-[var(--color-stone-600)]">//</span> Response</span><svg class="icon w-3 h-3 plus text-[var(--color-stone-600)]"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-plus"/></svg></button><div class="code-body"><div><pre tabindex="0">{
+  <span class="c-key">"payee-url"</span>: "/v0/payees/...",
+  <span class="c-key">"account-holder"</span>: "Rowan Ellery",
+  <span class="c-key">"payee-status"</span>: "active",
+  <span class="c-key">"name-check"</span>: "match"
+}</pre></div></div></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- Built for speed -->
+<section id="resources" class="line-t">
+  <div class="wrap py-10 md:py-12 lg:py-20">
+    <h2 class="serif h-section">Built for speed</h2>
+    <p class="mt-2 lg:mt-4 max-w-[498px] text-[16px] leading-6 lg:text-[20px] lg:leading-7 text-[var(--color-stone-600)]">Get going in minutes. Start building today without sales calls, time limits or NDAs.</p>
+    <ul class="mt-12 lg:mt-16 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <li><a href="#contact" class="group flex flex-col justify-between h-full min-h-[122px] lg:h-[146px] p-4 border border-[var(--color-stone-900)] rounded-[8px] transition-colors hover:border-[var(--color-stone-700)]"><span class="flex justify-between items-start text-[16px] leading-6 lg:text-[20px] lg:leading-7 font-light text-[var(--color-stone-100)]">Pricing<svg class="icon w-4 h-4 lg:w-5 lg:h-5 text-[var(--color-stone-600)] transition-transform group-hover:translate-x-1"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></span><span class="mt-4 text-[14px] leading-5 lg:text-[16px] lg:leading-6 font-light text-[var(--color-stone-600)]">Pay for what you use and scale as you grow. No hidden fees.</span></a></li>
+          <li><a href="#contact" class="group flex flex-col justify-between h-full min-h-[122px] lg:h-[146px] p-4 border border-[var(--color-stone-900)] rounded-[8px] transition-colors hover:border-[var(--color-stone-700)]"><span class="flex justify-between items-start text-[16px] leading-6 lg:text-[20px] lg:leading-7 font-light text-[var(--color-stone-100)]">Sandbox<svg class="icon w-4 h-4 lg:w-5 lg:h-5 text-[var(--color-stone-600)] transition-transform group-hover:translate-x-1"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></span><span class="mt-4 text-[14px] leading-5 lg:text-[16px] lg:leading-6 font-light text-[var(--color-stone-600)]">Try real banking infrastructure. No strings attached.</span></a></li>
+          <li><a href="#contact" class="group flex flex-col justify-between h-full min-h-[122px] lg:h-[146px] p-4 border border-[var(--color-stone-900)] rounded-[8px] transition-colors hover:border-[var(--color-stone-700)]"><span class="flex justify-between items-start text-[16px] leading-6 lg:text-[20px] lg:leading-7 font-light text-[var(--color-stone-100)]">Documentation<svg class="icon w-4 h-4 lg:w-5 lg:h-5 text-[var(--color-stone-600)] transition-transform group-hover:translate-x-1"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></span><span class="mt-4 text-[14px] leading-5 lg:text-[16px] lg:leading-6 font-light text-[var(--color-stone-600)]">Build with a clear API reference. Find what you need.</span></a></li>
+          <li><a href="#contact" class="group flex flex-col justify-between h-full min-h-[122px] lg:h-[146px] p-4 border border-[var(--color-stone-900)] rounded-[8px] transition-colors hover:border-[var(--color-stone-700)]"><span class="flex justify-between items-start text-[16px] leading-6 lg:text-[20px] lg:leading-7 font-light text-[var(--color-stone-100)]">Onboarding<svg class="icon w-4 h-4 lg:w-5 lg:h-5 text-[var(--color-stone-600)] transition-transform group-hover:translate-x-1"  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></span><span class="mt-4 text-[14px] leading-5 lg:text-[16px] lg:leading-6 font-light text-[var(--color-stone-600)]">See what it takes to go live, and get ready faster.</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- Call to action -->
+<section id="contact">
+  <div class="wrap pt-[60px] pb-20 md:py-[72px] lg:py-[120px] text-center">
+    <h2 class="serif h-section mx-auto lg:max-w-[480px]" >Build, launch and grow your financial products on one powerful platform.</h2>
+    <p class="mt-8"><a class="btn btn-solid btn-lg" href="mailto:hello@casadedinero.example">Contact sales<svg class="icon "  viewBox="0 0 16 16" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+  </div>
+</section>
+</main>
+
+<!-- Footer -->
+<footer class="line-t">
+  <div class="wrap grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-[minmax(0,280fr)_repeat(4,minmax(0,180fr))] lg:gap-x-10 xl:gap-x-20 pt-10 lg:pt-20 pb-10 lg:min-h-[425px]">
+    <div class="col-span-2 lg:col-span-1">
+      <a href="#top" class="flex items-center gap-2 text-[var(--color-stone-100)]" aria-label="Back to top"><svg class="w-9 h-9" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 29.5h24M6.5 29.5V18M25.5 29.5V18M4 18c2.4-1.5 3.5-3.9 4-7.2h16c.5 3.3 1.6 5.7 4 7.2zM12 29.5V25a4 4 0 0 1 8 0v4.5M16 10.8V8.3M13.7 8.3h4.6M16 1c1.9 2.2 1.9 4.6 0 7.3-1.9-2.7-1.9-5.1 0-7.3zM17 8.3c.2-2.7 1.5-4 2.9-3.8 1.5.2 1.7 1.9.5 2.4M15 8.3c-.2-2.7-1.5-4-2.9-3.8-1.5.2-1.7 1.9-.5 2.4"/></svg><span class="serif text-[24px] leading-none tracking-[-.03em] whitespace-nowrap" style="font-weight:480">Casa de Dinero</span></a>
+      <p class="mt-6 text-[12px] leading-4 text-[var(--color-stone-600)]">Casa de Dinero is a fictional brand made for a design and development project. It is not a bank and offers no financial services.</p>
+      <p class="mt-[13px] text-[12px] leading-4 text-[var(--color-stone-600)]">All names, accounts, companies, quotes and figures on this page are invented. The people in the photos have no link to them.</p>
+    </div>
+    <nav aria-label="Products"><h3 class="mono text-[14px] leading-[14px] font-bold">Products</h3><ul class="mt-[21px] space-y-3"><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Pricing</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Business bank accounts</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Client money</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Safeguarding</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Savings accounts</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Embedded bank accounts</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Verify</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Payments</a></li></ul></nav><nav aria-label="Company"><h3 class="mono text-[14px] leading-[14px] font-bold">Company</h3><ul class="mt-[21px] space-y-3"><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">About</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Culture</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Careers</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Podcast</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Blog</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Annual reports</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Company facts</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Contact us</a></li></ul></nav><nav aria-label="Policies"><h3 class="mono text-[14px] leading-[14px] font-bold">Policies</h3><ul class="mt-[21px] space-y-3"><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Privacy</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Cookies</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Sandbox</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Deposit protection</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Eligibility</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Complaints</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Sustainability</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Anti-bribery</a></li></ul></nav><nav aria-label="Developers"><h3 class="mono text-[14px] leading-[14px] font-bold">Developers</h3><ul class="mt-[21px] space-y-3"><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Sandbox</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Documentation</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Release notes</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Status</a></li><li class="text-[14px] leading-[18px]"><a class="text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top">Community</a></li></ul><h3 class="mono text-[14px] leading-[14px] font-bold mt-[44px]">Social</h3><ul class="mt-4 flex gap-3"><li><a class="block text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top" aria-label="LinkedIn"><svg class="icon w-7 h-7" style="stroke-width:1.1" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h16v16H2zM6 9v5.500M6 6v0M9.500 14.500V9M9.500 11.500c0-3 4.500-3.500 4.500 0v3"/></svg></a></li><li><a class="block text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top" aria-label="YouTube"><svg class="icon w-7 h-7" style="stroke-width:1.1" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5.500c0-1 .8-1.500 1.500-1.500h13c.7 0 1.500.5 1.500 1.500v9c0 1-.8 1.500-1.500 1.500h-13c-.7 0-1.500-.5-1.500-1.500zM8.500 7.500v5l4-2.500z"/></svg></a></li><li><a class="block text-[var(--color-stone-600)] hover:text-[var(--color-stone-100)]" href="#top" aria-label="X"><svg class="icon w-7 h-7" style="stroke-width:1.1" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h3.500L17 17h-3.500zM16 3 4 17"/></svg></a></li></ul></nav>
+    <details class="credits col-span-2 lg:col-span-5"><summary>Photo credits</summary><p>All photos are from <a href="https://unsplash.com/?utm_source=casa_de_dinero&amp;utm_medium=referral">Unsplash</a>.</p><ul><li><a href="https://unsplash.com/photos/a-mountain-is-reflected-in-the-still-water-of-a-lake-GHZDH2GhpVA?utm_source=casa_de_dinero&amp;utm_medium=referral">Orange mountain peaks reflected in a still lake</a>, by <a href="https://unsplash.com/@johndmurphey?utm_source=casa_de_dinero&amp;utm_medium=referral">John Murphey</a></li><li><a href="https://unsplash.com/photos/thick-cloud-formation-during-golden-hour-LhXrNC2dn6g?utm_source=casa_de_dinero&amp;utm_medium=referral">Glowing orange clouds at dusk</a>, by <a href="https://unsplash.com/@danielgregoire?utm_source=casa_de_dinero&amp;utm_medium=referral">Daniel Gregoire</a></li><li><a href="https://unsplash.com/photos/misty-rolling-hills-at-sunrise-with-orange-sky-odM1rLKUPj8?utm_source=casa_de_dinero&amp;utm_medium=referral">Layers of hills in morning mist</a>, by <a href="https://unsplash.com/@supergios?utm_source=casa_de_dinero&amp;utm_medium=referral">Jonny Gios</a></li><li><a href="https://unsplash.com/photos/wooden-door-and-column-in-courtyard-2G60AGDXX68?utm_source=casa_de_dinero&amp;utm_medium=referral">Sunlit Andalusian courtyard with a carved arch</a>, by <a href="https://unsplash.com/@v1ka?utm_source=casa_de_dinero&amp;utm_medium=referral">Viktoryia Sokareva</a></li><li><a href="https://unsplash.com/photos/aerial-view-of-boats-docked-in-a-mediterranean-harbor-W4BtldlSWX8?utm_source=casa_de_dinero&amp;utm_medium=referral">Mediterranean harbour seen from above</a>, by <a href="https://unsplash.com/@zthijs?utm_source=casa_de_dinero&amp;utm_medium=referral">Thijs</a></li><li><a href="https://unsplash.com/photos/a-close-up-of-a-bright-orange-flower-i25i740syiM?utm_source=casa_de_dinero&amp;utm_medium=referral">Close view of orange petals</a>, by <a href="https://unsplash.com/@jersey_photos?utm_source=casa_de_dinero&amp;utm_medium=referral">Travis Leery</a></li><li><a href="https://unsplash.com/photos/a-snow-covered-mountain-range-under-a-cloudy-blue-sky-1q65aF78qeM?utm_source=casa_de_dinero&amp;utm_medium=referral">Snowy mountain ridge under a blue sky</a>, by <a href="https://unsplash.com/@bot_va?utm_source=casa_de_dinero&amp;utm_medium=referral">Michail Dementiev</a></li><li><a href="https://unsplash.com/photos/a-black-and-silver-helmet-on-a-table-lsSpTX8QL_M?utm_source=casa_de_dinero&amp;utm_medium=referral">Studio microphone on a wooden table</a>, by <a href="https://unsplash.com/@dlxmedia?utm_source=casa_de_dinero&amp;utm_medium=referral">dlxmedia.hu</a></li><li><a href="https://unsplash.com/photos/people-eating-burgers-and-fries-E6HjQaB7UEA?utm_source=casa_de_dinero&amp;utm_medium=referral">Friends sharing plates of food at a table</a>, by <a href="https://unsplash.com/@danielcgold?utm_source=casa_de_dinero&amp;utm_medium=referral">Dan Gold</a></li><li><a href="https://unsplash.com/photos/silhouette-of-a-man-with-blurred-motion-effect-_sODz-ftkmI?utm_source=casa_de_dinero&amp;utm_medium=referral">Silhouette of a person</a>, by <a href="https://unsplash.com/@castromc?utm_source=casa_de_dinero&amp;utm_medium=referral">Massiel Castro</a></li><li><a href="https://unsplash.com/photos/silhouette-of-man-wearing-sunglasses-during-sunset-0GTeV-RCvmE?utm_source=casa_de_dinero&amp;utm_medium=referral">Silhouette of a person</a>, by <a href="https://unsplash.com/@ammar_elattar1?utm_source=casa_de_dinero&amp;utm_medium=referral">Ammar El Attar</a></li><li><a href="https://unsplash.com/photos/grayscale-photo-of-woman-in-black-shirt-y3se5Xmt0mE?utm_source=casa_de_dinero&amp;utm_medium=referral">Silhouette of a person</a>, by <a href="https://unsplash.com/@khalil12345?utm_source=casa_de_dinero&amp;utm_medium=referral">elmagharoui khalil</a></li><li><a href="https://unsplash.com/photos/silhouette-of-man-v8Vya8DgHZw?utm_source=casa_de_dinero&amp;utm_medium=referral">Silhouette of a person</a>, by <a href="https://unsplash.com/@yyaya21?utm_source=casa_de_dinero&amp;utm_medium=referral">Ahmad Hidayat</a></li><li><a href="https://unsplash.com/photos/a-person-standing-in-a-hallway-with-a-hat-on-kkvg_1uy6m0?utm_source=casa_de_dinero&amp;utm_medium=referral">Silhouette of a person</a>, by <a href="https://unsplash.com/@aurelienthms?utm_source=casa_de_dinero&amp;utm_medium=referral">Aurelien Thomas</a></li><li><a href="https://unsplash.com/photos/students-studying-together-at-a-long-table-Dg8WzlOE1as?utm_source=casa_de_dinero&amp;utm_medium=referral">People working together at a long table, seen from above</a>, by <a href="https://unsplash.com/@hashcode_error?utm_source=casa_de_dinero&amp;utm_medium=referral">Jaykumar Bherwani</a></li></ul></details>
+  </div>
+  <div class="line-t"><div class="wrap flex flex-col lg:flex-row lg:justify-between items-center gap-1 py-5 text-[12px] leading-[14px] text-[var(--color-stone-600)]"><p>© 2026 Casa de Dinero</p><p>Demo website. Design inspired by griffin.com.</p></div></div>
+</footer>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- Noise, shared by the hero band and the background scenes ---------- */
+const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const noise = (x, y) => {
+  const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv;
+};
+const fbm = (x, y, o = 5) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * noise(x, y); x = x * 2.03 + 17; y = y * 2.03 + 31; a *= .5; } return s; };
+
+/* ---------- Header ---------- */
+const onScrollHeader = () => document.body.classList.toggle('scrolled', scrollY > 40);
+const menu = $('#menu'), menuBtn = $('#menu-btn');
+const setMenu = open => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', open); $('use', menuBtn).setAttribute('href', open ? '#i-close' : '#i-menu'); document.body.style.overflow = open ? 'hidden' : ''; };
+menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+menu.addEventListener('click', e => e.target.closest('a') && setMenu(false));
+addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+$$('button.menu-top').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true')));
+matchMedia('(min-width: 1024px)').addEventListener('change', () => setMenu(false));
+
+/* ---------- Menu cards: open on hover, click or keyboard ---------- */
+{
+  const items = $$('.nav-item');
+  let timer;
+  const open = item => { clearTimeout(timer); items.forEach(el => { el.classList.toggle('open', el === item); $('button', el).setAttribute('aria-expanded', el === item); }); };
+  items.forEach(item => {
+    const button = $('button', item);
+    item.addEventListener('pointerenter', e => e.pointerType === 'mouse' && open(item));
+    item.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') timer = setTimeout(open, 150); });
+    // detail is 0 for a keyboard press. A mouse click must not close the card that hovering just opened.
+    button.addEventListener('click', e => open(e.detail && e.pointerType === 'mouse' || !item.classList.contains('open') ? item : null));
+    item.addEventListener('focusout', e => { if (e.relatedTarget && !item.contains(e.relatedTarget)) open(null); });
+    item.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && item.classList.contains('open')) { open(null); button.focus(); }
+      if (e.key === 'ArrowDown' && e.target === button) { e.preventDefault(); open(item); requestAnimationFrame(() => $('.nav-card a', item).focus()); }
+    });
+    $('.nav-card', item).addEventListener('click', e => e.target.closest('a') && open(null));
+  });
+  addEventListener('pointerdown', e => e.target.closest('.nav-item') || open(null));
+}
+
+/* ---------- Hero band: currency symbols that drift, spell the bank's name, then scatter ---------- */
+{
+  const cv = $('#band'), ctx = cv.getContext('2d');
+  // Pixel letters, one row per slash. The large set needs a wide band.
+  const O = '##...##/', LARGE = {
+    C: '.#####./#######/##...##/##/##/##/##/##...##/#######/.#####.', A: '.#####./#######/' + O.repeat(3) + '#######/#######/##...##/##...##/##...##',
+    S: '.#####./#######/##...##/##/######./.######/.....##/##...##/#######/.#####.', D: '######./#######/' + O.repeat(6) + '#######/######.',
+    E: '#######/#######/##/##/#####/#####/##/##/#######/#######', I: '##/##/##/##/##/##/##/##/##/##',
+    N: '##...##/###..##/###..##/####.##/####.##/##.####/##.####/##..###/##..###/##...##', R: '######./#######/##...##/##...##/#######/######./##.##../##..##./##...##/##...##',
+    O: '.#####./#######/' + O.repeat(6) + '#######/.#####.'
+  }, SMALL = {
+    C: '.###./#...#/#/#/#/#...#/.###.', A: '.###./#...#/#...#/#####/#...#/#...#/#...#', S: '.####/#/#/.###./....#/....#/####.', D: '####./#...#/#...#/#...#/#...#/#...#/####.',
+    E: '#####/#/#/####./#/#/#####', I: '#/#/#/#/#/#/#', N: '#...#/##..#/#.#.#/#.#.#/#..##/#...#/#...#', R: '####./#...#/#...#/####./#.#../#..#./#...#', O: '.###./#...#/#...#/#...#/#...#/#...#/.###.'
+  };
+  const FREE = 5, GATHER = 1.5, HOLD = 3.5, CYCLE = FREE + 2 * GATHER + HOLD, FRAME = 1000 / 30;
+  let cols, rows, CW, CH, mask, visible = true, last = 0, seed = 40, clock = FREE - 1.5;
+  const SPEED = 2.6; // how fast the pattern changes
+
+  // mask holds 2 for a letter cell and 1 for the empty cells around it
+  const layout = () => {
+    const w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio || 1, 2), phone = innerWidth < 768;
+    [CW, CH] = phone ? [8, 10] : [12, 14];
+    cv.width = w * r; cv.height = h * r; ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.font = `${phone ? 9 : 12}px "Roboto Mono", monospace`; ctx.textBaseline = 'middle';
+    cols = Math.ceil(w / CW); rows = Math.ceil(h / CH); mask = new Uint8Array(cols * rows);
+    const font = cols >= 100 ? LARGE : SMALL, size = font.C.split('/').length, lines = cols >= 80 ? ['CASA DE DINERO'] : ['CASA DE', 'DINERO'], gap = cols >= 112 ? 2 : 1, width = c => c === ' ' ? 2 : Math.max(...font[c].split('/').map(s => s.length));
+    const full = Math.floor(h / CH);
+    lines.forEach((line, n) => {
+      let x = Math.floor((cols - [...line].reduce((s, c) => s + width(c) + gap, -gap)) / 2);
+      const top = Math.floor((full - size * lines.length - 2 * (lines.length - 1)) / 2) + n * (size + 2);
+      for (const c of line) {
+        if (c !== ' ') font[c].split('/').forEach((row, y) => [...row].forEach((dot, i) => {
+          if (dot !== '#') return;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const cx = x + i + dx, cy = top + y + dy, k = cy * cols + cx; if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) mask[k] = Math.max(mask[k], dx || dy ? 1 : 2); }
+        }));
+        x += width(c) + gap;
+      }
+    });
+  };
+  // 0 while the symbols drift freely, 1 while the name is held
+  const gathered = () => { const t = clock % CYCLE; return reduceMotion ? 1 : clamp(Math.min((t - FREE) / GATHER, (CYCLE - t) / GATHER), 0, 1); };
+  const draw = () => {
+    const form = gathered();
+    ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const m = mask[y * cols + x], set = form > 0 && form * 1.35 - x / cols * .35 >= hash(x + 11, y + 5);
+      if (m && set) {
+        if (m === 2) { ctx.fillStyle = '#f9f5ef'; ctx.fillText('£', x * CW + 2, y * CH + CH / 2); }
+        continue;
+      }
+      const v = noise(x * .42 + seed * .5, y * .4 - seed * .2) * .5 + noise(x * 1.1 + 90, y * .75 + seed) * .5;
+      const bright = !set && noise(x * .09 - seed * .25 + 7, y * .16 + 50) > .64;
+      const [c, col] = v > .61 ? (bright ? ['£', '#c2bcb2'] : ['$', '#625d58']) : v < .17 ? ['·', '#363533'] : ['/', '#363533'];
+      ctx.fillStyle = col; ctx.fillText(c, x * CW + 2, y * CH + CH / 2);
+    }
+  };
+  const tick = t => {
+    if (visible && t - last >= FRAME - 4) { const dt = Math.min(t - last, 100) / 1000; last = t; clock += dt; seed += dt * SPEED; draw(); }
+    requestAnimationFrame(tick);
+  };
+  const reset = () => { layout(); draw(); };
+  new IntersectionObserver(e => visible = e[0].isIntersecting).observe(cv);
+  addEventListener('resize', reset); reset(); document.fonts.ready.then(reset);
+  if (!reduceMotion) requestAnimationFrame(tick);
+}
+
+/* ---------- Customers: quote cards, and companies that swap one at a time ---------- */
+{
+  const slots = $$('.customer'), spare = $$('#spare-companies > .company');
+  const open = slot => {
+    slots.forEach(el => el.classList.toggle('open', el === slot));
+    if (!slot) return;
+    const box = slot.getBoundingClientRect(), quote = $('.quote', slot), left = box.left + box.width / 2 - 140;
+    quote.style.setProperty('--shift', `${clamp(left, 8, document.documentElement.clientWidth - 288) - left}px`);
+    quote.classList.toggle('below', box.top < quote.offsetHeight + 20);
+  };
+  slots.forEach(slot => {
+    slot.addEventListener('pointerenter', e => e.pointerType === 'mouse' && open(slot));
+    slot.addEventListener('pointerleave', e => e.pointerType === 'mouse' && open(null));
+    slot.addEventListener('focusin', () => $('.tag:focus-visible', slot) && open(slot));
+    slot.addEventListener('focusout', () => open(null));
+    // On touch the first tap shows the card, the second follows the link
+    slot.addEventListener('click', e => { if (!slot.classList.contains('open')) { e.preventDefault(); open(slot); } });
+  });
+  addEventListener('pointerdown', e => e.target.closest('.customer') || open(null));
+  addEventListener('keydown', e => e.key === 'Escape' && open(null));
+  let i = 0;
+  if (!reduceMotion) setInterval(() => {
+    if (document.hidden || $('.customer.open')) return;
+    const slot = slots[(i * 5 + 2) % slots.length], old = $('.company', slot); i++;
+    old.classList.add('swap');
+    setTimeout(() => {
+      if (slot.classList.contains('open')) { old.classList.remove('swap'); return; }
+      const next = spare.shift(); spare.push(old);
+      next.classList.add('swap'); old.replaceWith(next); old.classList.remove('swap');
+      requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove('swap')));
+    }, 500);
+  }, 3200);
+}
+
+/* ---------- Scroll story ----------
+   Layer centres (px, in a 900px tall view) at each scroll key. Everything scales with the viewport. */
+{
+  const KEYS = [0, 302, 602, 902, 1202, 1502, 1802, 2102, 2402, 2702, 2880];
+  const TRACKS = [
+    [314, 371, 436, 348, 214, 161, 122, 69, 61, 55, 50],
+    [407, 520, 706, 634, 501, 363, 237, 130, 115, 109, 104],
+    [497, 614, 761, 771, 746, 650, 513, 377, 239, 162, 150],
+    [597, 698, 861, 826, 805, 778, 759, 664, 532, 451, 435]
+  ];
+  const STARTS = [450, 1050, 1650, 2250, 2880];
+  const COLORS = ['teal', 'amber', 'mint', 'pink'].map(c => `var(--color-${c}-500)`);
+  const story = $('#story'), pin = $('.story-pin'), col = $('.story-col'), stage = $('.story-stage'), fill = $('.story-fill');
+  const labels = $$('.step-label'), panels = $$('.story-panel'), layers = $$('.layer');
+  const at = (track, s) => { let i = 0; while (i < KEYS.length - 2 && s > KEYS[i + 1]) i++; const p = clamp((s - KEYS[i]) / (KEYS[i + 1] - KEYS[i]), 0, 1); return track[i] + (track[i + 1] - track[i]) * p; };
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const vh = pin.clientHeight, phone = innerWidth < 768, compact = innerWidth < 1024;
+    const s = clamp((scrollY - story.offsetTop) / vh * 900, 0, 2880);
+    const step = STARTS.findLastIndex(v => s >= v && v < 2880); // -1 is the intro
+    const scale = phone ? Math.min(.675, innerWidth / 560) : Math.min(1, stage.clientWidth / 700, vh / 780);
+    const mid = phone ? vh * (.69 - .05 * clamp(1 - s / 450, 0, 1)) : vh / 2;
+    layers.forEach((el, i) => {
+      el.style.transform = `translate(0, ${mid + (at(TRACKS[i], s) - 450) * scale * (phone ? 1 : Math.min(1, vh / 900 / scale))}px) scale(${scale})`;
+      el.classList.toggle('on', i === step);
+    });
+    const centre = vh / 2 + (compact ? 0 : 20), pitch = compact ? 28 : 30;
+    let labelY = 40, tops = [];
+    panels.forEach((el, i) => {
+      const isStep = i > 0, h = el.offsetHeight + (isStep ? 26 : 0);
+      const top = phone ? 40 : centre - h / 2;
+      el.style.transform = `translateY(${top + (isStep ? 26 : 0)}px)`;
+      el.classList.toggle('on', i === step + 1);
+      if (i === step + 1) labelY = top;
+    });
+    labels.forEach((el, i) => {
+      const y = i < step ? (compact ? 48 : 81) + pitch * i : i === step ? labelY : vh - 53 - pitch * (3 - i);
+      tops[i] = phone ? 40 : y;
+      el.style.transform = `translateY(${tops[i]}px)`;
+      el.classList.toggle('on', i === step);
+      el.style.setProperty('--accent', COLORS[i]);
+    });
+    if (step >= 0) {
+      const p = clamp((s - STARTS[step]) / (STARTS[step + 1] - STARTS[step]), 0, 1);
+      const from = tops[Math.max(step - 1, 0)] + 7, to = step < 3 ? tops[step + 1] + 7 : labelY;
+      fill.style.cssText = `top:${from}px;height:${(to - from) * clamp(p * (step < 3 ? 1.25 : 1), 0, 1)}px;--accent:${COLORS[step]}`;
+    } else fill.style.height = 0;
+  };
+  const queue = () => { onScrollHeader(); if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue);
+  onScrollHeader(); update(); document.fonts.ready.then(update);
+}
+
+/* ---------- Use cases: accordion, account cards and UI/API switch ---------- */
+const money = (value, currency = 'GBP') => ({ currency, value });
+const CARDS = [
+  { name: 'Harbour Wallet', ref: 'Customer #5130', type: 'Safeguarding account', label: 'Available balance', big: '£128,450.75', cells: [['Sort code', '00-00-00'], ['Account No.', '00012345'], ['Model', 'Dedicated'], ['Regulation', 'EMD / PSR']],
+    list: 'Recent activity', rows: [['R. Ellery', 'Inbound FPS', '+ £2,150'], ['Tidewater Co.', 'Outbound FPS', '− £920'], ['K. Osei', 'Inbound FPS', '+ £1,340'], ['Subscription', 'Outbound FPS', '− £18.60']],
+    action: 'Open account', json: { 'account-url': '/v0/accounts/...', 'pooled-funds': false, 'display-name': 'Harbour Wallet', 'beneficiary-url': '$CUSTOMER_URL', 'account-balance': money('128450.75'), 'available-balance': money('128450.75') } },
+  { name: 'First Home', ref: 'Customer #3347', type: 'Savings', label: 'Total savings', big: '£27,300.00', bar: [47, '£32,700', 'remaining', 'interest', '£1,146.60', 'gold'], barFirst: true, cells: [['Rate (AER)', '4.20%'], ['Int. Earned', '£1,146.60'], ['Acc. type', 'Easy access'], ['Goal', '£60,000']],
+    list: 'Recent activity', rows: [['Monthly deposit', 'Standing order', '+ £450.00'], ['Interest', '5 April', '+ £95.55']],
+    action: 'Open account', json: { 'account-url': '/v0/accounts/...', 'display-name': 'First Home', 'product-type': 'savings', 'interest-rate': '4.20', 'account-balance': money('27300.00'), 'interest-earned': money('1146.60') } },
+  { name: 'Van Loan', ref: '#6058', type: 'Loan', label: 'Outstanding balance', big: '£14,760.00', cells: [['Term', '48 months'], ['APR', '7.4%'], ['Next payment', '01.06.26'], ['Monthly', '£410.00']], bar: [25, '12', 'paid of 48', 'Amount repaid', '£4,920'],
+    list: 'Recent repayments', rows: [['Direct debit', 'May', '+ £410.00'], ['Direct debit', 'April', '+ £410.00']],
+    action: 'Create loan', json: { 'loan-url': '/v0/loans/...', 'display-name': 'Van Loan', 'outstanding-balance': money('14760.00'), apr: '7.40', 'term-months': 48, 'monthly-payment': money('410.00'), 'payments-made': 12 } },
+  { name: 'Elm Lettings', ref: '#472', type: 'Tenant_portal', label: 'Client account', big: '£9,215.00', cells: [['Property', '8 Elm Row'], ['Monthly rate', '£1,275.00'], ['Deposit', '£2,550.00'], ['Scheme', 'Custodial']],
+    list: 'Recent transactions', rows: [['Rent', 'May', '+ £1,275.00'], ['Landlord payout', 'May', '− £1,140.00'], ['Rent', 'April', '+ £1,275.00'], ['Repairs', 'April', '− £160.00']],
+    action: 'Open account', json: { 'account-url': '/v0/accounts/...', 'display-name': 'Elm Lettings', scheme: 'custodial', 'property-ref': '8 Elm Row', 'client-balance': money('9215.00'), 'monthly-rate': money('1275.00') } },
+  { name: 'Swift Send', ref: '#20816', type: 'Payment', fx: ['2,000.00', 'GBP', '2,340.00', 'EUR', '1 GBP = 1.1700 EUR'], cells: [['Fee', '£3.00'], ['Delivered', '30.04.26'], ['Corridor', 'GBP→EUR'], ['Rail', 'Faster Pmt']],
+    list: 'Timeline', rows: [['Funds received', 'GBP', '09:41'], ['FX conversion executed', '', '09:41'], ['Payout sent', 'EUR', '09:42', 1]],
+    action: 'Create payment', json: { 'payment-url': '/v0/payments/...', type: 'fx-payment', corridor: 'GBP-EUR', 'source-amount': money('2000.00'), 'destination-amount': money('2340.00', 'EUR'), 'mid-market-rate': '1.1700' } },
+  { name: 'Paywise - Employee', ref: '#7723', type: 'Payroll', label: 'Total earnings', big: '£1,520.00', cells: [['Salary', '£2,850.00'], ['Available', '£950.00'], ['Pay date', '28.05.26'], ['Savings', '£480.00']], bar: [53, '16', 'of 30 days', 'Earning progress', '53%'],
+    list: 'Recent activity', rows: [['Early draw', 'Approved', '+ £250.00'], ['Salary', 'April', '+ £2,280.00']],
+    action: 'Create payment', json: { 'payment-url': '/v0/payments/...', type: 'salary-advance', 'monthly-salary': money('2850.00'), available: money('950.00'), 'drawn-to-date': money('1520.00') } }
+];
+const renderCard = (c, api) => {
+  const head = (a, b) => `<div class="flex justify-between gap-2 m uppercase"><div class="font-semibold"><p>${a}</p><p class="dim mt-[.375em]">${b}</p></div><p class="pos text-right">${c.type}</p></div>`;
+  if (api) return head(c.action, 'API response') + `<pre tabindex="0">${JSON.stringify({ ...c.json, status: 'open', 'created-at': '2026-05-01T09:41:00Z', 'events-url': '/v0/events/...', links: { self: '/v0/...' } }, null, 2)}</pre>`;
+  const bar = c.bar ? `<div class="mt-[1em]"><div class="track"><i style="width:${c.bar[0]}%"></i></div><div class="flex justify-between items-baseline mt-[.3em] row"><p><span class="m" style="font-size:1.43em">${c.bar[1]}</span> ${c.bar[2]}</p><p class="dim" ${c.bar[5] ? 'style="color:var(--color-olive-500)"' : ''}>${c.bar[3]} <span class="m" style="font-size:1.43em">${c.bar[4]}</span></p></div></div>` : '';
+  const cells = `<div class="grid grid-cols-2 gap-[.75em] mt-[1.25em]">${c.cells.map(([k, v]) => `<div class="cell"><span class="dim">${k}</span><span class="m">${v}</span></div>`).join('')}</div>`;
+  const top = c.fx
+    ? `<div class="dots flex justify-between items-baseline mt-[1em] py-[1.2em] m"><span style="font-size:1.8em">${c.fx[0]}<small style="font-size:.35em"> ${c.fx[1]}</small></span><span class="dim">→</span><span style="font-size:1.8em">${c.fx[2]}<small style="font-size:.35em"> ${c.fx[3]}</small></span></div><div class="flex justify-between row"><span class="dim">Mid-market rate:</span><span>${c.fx[4]}</span></div>`
+    : `<div class="dots mt-[1.25em]"><p class="dim">${c.label}</p><p class="m text-right pt-[.78em]" style="font-size:2.25em;letter-spacing:-.02em"><span class="bg-[#0c0c0b] pl-1">${c.big}</span></p></div>`;
+  return head(c.name, c.ref) + top + (c.barFirst ? bar + cells : cells + bar)
+    + `<p class="dim mt-[1.25em]">${c.list}</p>` + c.rows.map(r => `<div class="row flex justify-between mt-[.75em]"><span>${r[0]} <span class="dim ml-1">${r[1]}</span></span><span class="${r[2][0] === '+' || r[3] ? 'pos' : ''}">${r[2]}</span></div>`).join('');
+};
+
+/* Artwork painted in code. It stands in for a background photo that fails to load. */
+const mix = (a, b, t) => { t = clamp(t, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const SCENES = {
+  lake(x, y) {
+    // A sunlit peak reflected in rippled water: each thin row is pushed sideways by its own ripple
+    const amp = .012 + .05 * ss(.12, .5, y) * (1 - ss(.62, .9, y));
+    const rip = (fbm(x * 5 + 3, y * 85, 3) - .44) * 2.4 + (noise(x * 16, y * 210) - .5) * .9, wx = x + rip * amp * 1.5, wy = y + rip * amp * .55;
+    let c = mix([7, 12, 20], [26, 50, 68], ss(.42, .7, fbm(x * 42, y * 6, 4)));
+    const shore = .27 + .05 * Math.sin(wx * 5) + (fbm(wx * 7, 3) - .45) * .16;
+    c = mix(c, mix([74, 120, 156], [150, 190, 214], fbm(wx * 8, wy * 26)), ss(shore, shore + .012, wy));
+    const peak = .6 - .07 * Math.cos((wx - .5) * 9) + (fbm(wx * 9, 7) - .45) * .16, glowTop = shore + .03 + .24 * Math.abs(wx - .5) * noise(wx * 6, 4);
+    const lit = fbm(wx * 7 + 2, wy * 13 + 5, 4);
+    c = mix(c, mix([255, 168, 118], [228, 84, 96], ss(.3, .62, fbm(wx * 14, wy * 40))), ss(glowTop, glowTop + .015, wy) * ss(.4, .44, lit + .14 * Math.abs(wx - .5)));
+    c = mix(c, mix([24, 92, 132], [5, 44, 76], (y - .5) * 2), ss(peak - .1, peak - .085, wy));
+    return mix(c, [96, 160, 196], ss(.62, .74, fbm(x * 12, y * 120, 3)) * .28 * ss(.5, .7, y));
+  },
+  clouds(x, y) {
+    const q = fbm(x * 2.2 + 4, y * 3.2), n = fbm(x * 3 + q * 2.2, y * 5 + q * 2.4 + 2, 6);
+    let c = mix([24, 27, 31], [66, 68, 72], ss(.35, .75, n));
+    const rim = ss(.44, .53, n) * (1 - ss(.56, .68, n)) * ss(.12, .42, y + (x - .5) * .15) * (1 - ss(.78, .95, y - x * .2));
+    c = mix(c, mix([122, 48, 18], [255, 158, 72], fbm(x * 12, y * 14) * 1.7 - .3), rim);
+    return mix(c, [128, 134, 140], ss(.74, .98, y - x * .12 + (n - .5) * .5));
+  },
+  hills(x, y) {
+    let c = mix([150, 172, 178], [236, 236, 226], ss(0, .3, y));
+    c = mix(c, [250, 250, 244], ss(.5, .68, fbm(x * 3, y * 11)) * .45);
+    [[.33, .1, 2.3, [92, 122, 130]], [.41, .13, 3.1, [38, 70, 78]], [.52, .15, 2.7, [14, 40, 46]], [.68, .12, 3.7, [6, 21, 25]]].forEach(([b, a, f, col], i) => {
+      const r = b + (fbm(x * f + i * 9, i * 5 + 1) - .5) * a * 3 + Math.sin(x * 3 + i * 2) * .035;
+      c = mix(c, mix(col, [4, 13, 16], (y - r) * 2 + (fbm(x * 20, y * 26) - .5) * .5), ss(r, r + .004, y));
+    });
+    return c;
+  },
+  mist(x, y) {
+    const n = fbm(x * 2.6 + 3, y * 3.6 + fbm(x * 3, y * 3) * 1.4, 6);
+    let c = mix([74, 62, 30], [232, 206, 146], ss(.28, .7, n + (.45 - y) * .42));
+    const tree = fbm(x * 16, y * 7 + 5) * .6 + fbm(x * 40, y * 34) * .4;
+    return mix(c, [34, 32, 14], ss(.4, .78, tree + (y - .5) * .4 - (n - .5) * .8) * .8);
+  },
+  snow(x, y) {
+    const w = fbm(x * 2, y * 4) * .5, n = fbm(x * 2.4 + y * 1.6, y * 15 + w * 9, 6);
+    let c = mix([92, 120, 196], [176, 192, 236], ss(.3, .66, n));
+    c = mix(c, [244, 188, 208], ss(.54, .7, n) * (.4 + .6 * ss(.7, .05, y)));
+    c = mix(c, [210, 168, 200], (1 - ss(0, .16, y)) * .65);
+    return mix(c, [58, 74, 118], ss(.7, .79, fbm(x * 46, y * 58)) * .4 * (1 - ss(.35, .55, y)));
+  },
+  petals(x, y) {
+    let c = mix([214, 74, 12], [250, 150, 46], fbm(x * 1.6, y * 1.6));
+    [[-.05, .62, .5, .4], [1.05, .3, .62, -.5], [.48, 1.12, .52, .1], [.5, -.12, .38, .9]].forEach(([cx, cy, r, tw], i) => {
+      const dx = x - cx, dy = (y - cy) * 1.3, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy) / (r * (1 + .12 * Math.sin(a * 3 + i * 2)));
+      const vein = Math.sin(a * 46 + tw * d * 6) * .05;
+      c = mix(c, mix([255, 196, 120], [236, 98, 20], d * .9 + vein + (i % 2) * .12), 1 - ss(.94, 1, d));
+    });
+    return c;
+  },
+  mountain(x, y) {
+    let c = mix([96, 178, 222], [222, 241, 248], ss(0, .36, y));
+    c = mix(c, [255, 255, 255], ss(.48, .66, fbm(x * 1.6 + y * 2 + 2, y * 9 - x * 1.5)) * .6);
+    const tri = v => Math.abs((v % 1 + 1) % 1 - .5) * 2;
+    [[.4, .1, 1.7, [92, 142, 176], [214, 232, 242], .1], [.5, .13, 1.3, [30, 74, 104], [176, 208, 226], .45], [.66, .12, 1.1, [12, 40, 56], [70, 112, 138], .8]].forEach(([base, amp, f, dark, light, o], i) => {
+      const ridge = tri(x * f + o) * .6 + tri(x * f * 2.7 + o * 3) * .24 + fbm(x * 15 + i * 9, i, 4) * .4, r = base + (.6 - ridge) * amp * 1.6;
+      if (y < r) return;
+      const d = y - r, side = tri(x * f * 2.7 + o * 3 + d * 1.6) - tri(x * f * 2.7 + o * 3 + d * 1.6 + .04);
+      const rock = fbm(x * 26 + d * 22, d * 24 - x * 9 + i * 4, 4);
+      const snow = ss(.36, .52, rock + (side > 0 ? .13 : -.08) - d * (1 + i * .5));
+      c = mix(mix(dark, light, snow), [150, 192, 214], .28 - i * .12);
+    });
+    const tree = .8 + (fbm(x * 8, 21) - .5) * .12 - Math.abs(noise(x * 75, 2) - .5) * .08;
+    if (y > tree) c = mix([9, 26, 32], [44, 66, 66], ss(.5, .7, fbm(x * 60, y * 50, 3)));
+    const s = .885 + (fbm(x * 2.4, 40) - .5) * .16 - x * .03;
+    return y > s ? mix([246, 250, 254], [116, 164, 206], ss(.38, .66, fbm(x * 4 + y * 5, y * 16 + x * 3))) : c;
+  }
+};
+const paint = cv => {
+  const w = cv.width = 440, h = cv.height = 600, ctx = cv.getContext('2d'), img = ctx.createImageData(w, h), f = SCENES[cv.dataset.scene];
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+    const c = f(x / w, y / h), g = (hash(x, y) - .5) * 7;
+    img.data[i] = c[0] + g; img.data[i + 1] = c[1] + g; img.data[i + 2] = c[2] + g; img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+};
+{
+  const items = $$('.acc'), scenes = $$('#scenes .scene'), visual = $('#visual'), sw = $('#card-switch'), section = $('#solutions'), DURATION = 9000;
+  let current = 0, api = false, auto = !reduceMotion, hold = false, elapsed = 0, prev = 0;
+  const show = i => {
+    current = i; elapsed = 0;
+    items.forEach((el, k) => { el.classList.toggle('on', k === i); $('button', el).setAttribute('aria-expanded', k === i); $('.acc-bar', el).style.width = 0; });
+    scenes.forEach((el, k) => el.classList.toggle('on', k === i));
+    $('#card').innerHTML = renderCard(CARDS[i], false); $('#card-api').innerHTML = renderCard(CARDS[i], true);
+  };
+  items.forEach((el, i) => $('button', el).addEventListener('click', () => { auto = false; show(i); }));
+  sw.addEventListener('click', () => {
+    api = !api; auto = false; sw.setAttribute('aria-checked', api);
+    visual.dataset.mode = api ? 'api' : 'ui'; $('#view-ui').inert = api; $('#view-api').inert = !api;
+  });
+  $$('[data-case]').forEach(a => a.addEventListener('click', () => { auto = false; show(+a.dataset.case); }));
+  ['pointerenter', 'focusin'].forEach(e => section.addEventListener(e, () => hold = true));
+  ['pointerleave', 'focusout'].forEach(e => section.addEventListener(e, () => hold = false));
+  let inView = false;
+  new IntersectionObserver(e => inView = e[0].isIntersecting, { threshold: .4 }).observe(section);
+  const tick = t => {
+    if (!auto) { $$('.acc-bar').forEach(b => b.style.width = 0); return; }
+    if (inView && !hold && !document.hidden) elapsed += Math.min(t - prev, 1000);
+    prev = t;
+    $('.acc-bar', items[current]).style.width = `${elapsed / DURATION * 100}%`;
+    if (elapsed >= DURATION) show((current + 1) % items.length);
+    requestAnimationFrame(tick);
+  };
+  show(0); if (auto) requestAnimationFrame(tick);
+  $$('.scene > img').forEach(img => {
+    const fallback = () => { const cv = $('canvas', img.parentElement); $('.credit', img.parentElement).remove(); img.remove(); cv.hidden = false; paint(cv); };
+    if (img.complete && !img.naturalWidth) fallback(); else img.addEventListener('error', fallback);
+  });
+}
+
+/* ---------- Code panels ---------- */
+$$('button.code-title').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true')));
+</script>
+</body>
+</html>
